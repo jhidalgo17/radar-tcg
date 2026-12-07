@@ -58,11 +58,19 @@ LANGS = [
 ]
 
 
-def is_pokemon_tcg(title):
+OTHER_GAMES = re.compile(
+    r"yu-?gi-?oh|one piece|magic|mtg\b|lorcana|dragon ball|digimon|union arena|flesh (and|&) blood|"
+    r"star wars unlimited|riftbound|weiss|vanguard|naruto|gundam|altered|sorcery|metazoo|grand archive"
+)
+SINGLES = re.compile(r"\b\d{1,3}/\d{2,3}\b|\bpsa ?\d|\bcgc\b|\bbgs\b|graded|gradead|slab|\bsar\b|\bsir\b|full art")
+
+
+def is_pokemon_tcg(title, pokemon_only=False):
+    """Sealed Pokémon TCG product? `pokemon_only` stores don't always write 'Pokémon' in titles."""
     t = strip_accents(title)
-    if "pokemon" not in t and "pokémon" not in (title or "").lower():
+    if not pokemon_only and "pokemon" not in t:
         return False
-    if EXCLUDE.search(t):
+    if EXCLUDE.search(t) or OTHER_GAMES.search(t) or SINGLES.search(t):
         return False
     return bool(TCG_HINT.search(t))
 
@@ -128,6 +136,8 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g["type"] != offer["type"] or g["lang"] != offer["lang"] or g.get("forced"):
                 continue
+            if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
+                continue
             score = similarity(tok, g["tokens"])
             if score > best_score:
                 best, best_score = g, score
@@ -137,14 +147,15 @@ def group_offers(offers, threshold=None, overrides=None):
             continue
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
-                       "offers": [offer], "forced": bool(forced)})
+                       "offers": [offer], "forced": bool(forced), "set": offer.get("set")})
     out = []
     for g in groups:
         offs = sorted(g["offers"], key=lambda o: (not o["available"], o["price"]))
         name = min((o["title"] for o in offs), key=len)
         in_stock = [o for o in offs if o["available"]]
+        set_id = next((o.get("set") for o in offs if o.get("set")), None)
         out.append({
-            "key": g["key"], "name": name, "type": g["type"], "lang": g["lang"],
+            "key": g["key"], "name": name, "type": g["type"], "lang": g["lang"], "set": set_id,
             "best": in_stock[0]["price"] if in_stock else None,
             "stores": len({o["store"] for o in offs}),
             "offers": offs,
@@ -303,3 +314,54 @@ def load_json(path, default):
 def save_json(path, data):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+# --- Sets (TCGdex) ----------------------------------------------------------
+
+GENERIC_SET_NAMES = {"promos", "black star promos", "energia", "energy", "pokemon go", "base"}
+
+
+class SetIndex:
+    """Finds the TCGdex set of a product from tag codes, a code in brackets or the set name."""
+
+    def __init__(self, sets):
+        self.by_id = {s["id"].lower(): s for s in sets}
+        names = []
+        for s in sets:
+            for key in ("es", "en"):
+                n = s.get(key)
+                if not n:
+                    continue
+                norm = re.sub(r"[^a-z0-9]+", " ", strip_accents(n)).strip()
+                if len(norm) < 4 or norm in GENERIC_SET_NAMES:
+                    continue
+                names.append((norm, s))
+        self.names = names
+        self.serie_names = {re.sub(r"[^a-z0-9]+", " ", strip_accents(s.get(k) or "")).strip()
+                            for s in sets for k in ("serie_es", "serie_en")} - {""}
+
+    def match(self, title, hint=""):
+        for code in re.findall(r"set([a-z0-9.\-]+)", strip_accents(hint)):
+            if code in self.by_id:
+                return self.by_id[code]
+        for code in re.findall(r"\(([A-Za-z0-9.\-]{2,8})\)", title or ""):
+            s = self.by_id.get(code.lower())
+            if s:
+                return s
+        text = " " + re.sub(r"[^a-z0-9]+", " ", strip_accents(html.unescape(title or ""))) + " "
+        hits = [(norm, s) for norm, s in self.names if f" {norm} " in text]
+        if not hits:
+            return None
+        # "Megaevolución Dominio Delta": the series' first set shares the series name, so prefer the other hit
+        specific = [h for h in hits if h[0] not in self.serie_names] or hits
+        return max(specific, key=lambda h: len(h[0]))[1]
+
+
+def set_brief(s):
+    """Small bilingual set record for the web."""
+    def asset(url):
+        return f"{url}.webp" if url else None
+    return {"id": s["id"], "es": s.get("es"), "en": s.get("en"), "ja": s.get("ja"), "serie": s.get("serie"),
+            "serie_es": s.get("serie_es"), "serie_en": s.get("serie_en"),
+            "logo_es": asset(s.get("logo_es")), "logo_en": asset(s.get("logo")),
+            "symbol": asset(s.get("symbol")), "order": s.get("order", 0)}

@@ -124,3 +124,63 @@ def test_store_classification_and_dedupe():
     a = {"nombre": "Gameria", "lat": 41.3925, "lon": 2.1795, "torneos": {"tcg": True}}
     b = {"nombre": "Gamería", "lat": 41.3926, "lon": 2.1796, "torneos": {}}
     assert dedupe([a, b]) == [a]
+
+
+SETS = [
+    {"id": "me01", "en": "Mega Evolution", "es": "Megaevolución", "serie": "me", "serie_es": "Megaevolución", "serie_en": "Mega Evolution", "logo": "L/me01", "logo_es": "L/es/me01", "symbol": "S/me01", "order": 1},
+    {"id": "mee", "en": "Mega Evolution Energy", "es": "Megaevolución Energía", "serie": "me", "order": 2},
+    {"id": "me06", "en": "Delta Reign", "es": "Dominio Delta", "serie": "me", "order": 3},
+    {"id": "swsh12.5", "en": "Crown Zenith", "es": "Cénit Supremo", "serie": "swsh", "order": 4},
+    {"id": "SV5a", "ja": "クリムゾンヘイズ", "serie": "ja", "order": 5},
+]
+
+
+def test_set_index():
+    from common import SetIndex, set_brief
+    idx = SetIndex(SETS)
+    assert idx.match("Pokémon Megaevolución Dominio Delta Caja Entrenador Élite")["id"] == "me06"
+    assert idx.match("Pokemon Delta Reign Elite Trainer Box (Inglés)")["id"] == "me06"
+    assert idx.match("Pokémon Megaevolución Caja de Entrenador Élite")["id"] == "me01"
+    assert idx.match("Pokémon TCG: Crown Zenith Booster Pack", "Booster Pack setSWSH12.5")["id"] == "swsh12.5"
+    assert idx.match("Pokémon TCG Crimson Haze (SV5a) Booster Box (Japonés)")["id"] == "SV5a"
+    assert idx.match("Pokémon caja misteriosa") is None
+    b = set_brief(SETS[0])
+    assert b["logo_es"] == "L/es/me01.webp" and b["es"] == "Megaevolución"
+
+
+def test_more_exclusions():
+    assert not is_pokemon_tcg("Pokemon Crystal Lugia Holo PSA 5")
+    assert not is_pokemon_tcg("Pokémon Charizard ex 199/165 SIR")
+    assert not is_pokemon_tcg("Yugioh! Seto Kaiba Structure Deck", pokemon_only=True)
+    assert is_pokemon_tcg("Caja 36 Sobres Cielos Rugientes | Roaring Skies", pokemon_only=True)
+    assert not is_pokemon_tcg("Caja 36 Sobres Cielos Rugientes")  # general store without the word Pokémon
+
+
+def test_grouping_respects_sets():
+    a = {"title": "Pokémon ETB Megaevolución (Español)", "price": 50, "available": True, "url": "a", "store": "s1",
+         "type": "etb", "lang": "es", "set": "me01"}
+    b = {"title": "Pokémon ETB Megaevolución Dominio Delta (Español)", "price": 55, "available": True, "url": "b",
+         "store": "s2", "type": "etb", "lang": "es", "set": "me06"}
+    assert len(group_offers([a, b], threshold=0.1)) == 2
+
+
+def test_notify_text():
+    from notify import text_of
+    t = text_of({"tipo": "bajada", "nombre": "ETB Dominio Delta", "precio": 49.9, "antes": 59.95,
+                 "tienda_nombre": "Universe TCG", "lang": "es", "set_nombre": "Dominio Delta", "url": "u"})
+    assert "🇪🇸" in t and "49,90 €" in t and "antes 59,95 €" in t and "Universe TCG" in t
+
+
+def test_feed_filters():
+    import alertas
+    precios = {"tiendas": {"s1": {"nombre": "Tienda"}}, "sets": {},
+               "grupos": [{"key": "k1", "name": "ETB ES", "lang": "es", "set": None,
+                           "offers": [{"url": "u1", "price": 50, "store": "s1", "available": True}]},
+                          {"key": "k2", "name": "Box KO", "lang": "ko", "set": None,
+                           "offers": [{"url": "u2", "price": 90, "store": "s1", "available": True}]}]}
+    cambios = {"ultimos": 3, "cambios": [
+        {"key": "k1", "url": "u1", "tipo": "reposicion", "precio": 50},
+        {"key": "k2", "url": "u2", "tipo": "reposicion", "precio": 90},
+        {"key": "k1", "url": "u1", "tipo": "nuevo", "precio": 50, "disponible": False}]}
+    evs = alertas.feed_events(precios, cambios)
+    assert [e["nombre"] for e in evs] == ["ETB ES"]

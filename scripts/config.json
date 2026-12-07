@@ -2,18 +2,121 @@
   "owner": "jhidalgo17",
   "repo": "radar-tcg",
   "user_agent": "Mozilla/5.0 (compatible; RadarTCG/0.1; +https://github.com/jhidalgo17/radar-tcg)",
-  "search_terms": ["pokemon", "pokémon tcg", "pokemon jcc"],
+  "search_terms": [
+    "pokemon",
+    "pokémon tcg",
+    "pokemon jcc"
+  ],
   "stores": [
-    {"id": "universetcg", "name": "Universe TCG", "url": "https://www.universetcg.com", "kind": "tcg"},
-    {"id": "mundodistorsion", "name": "Mundo Distorsión", "url": "https://mundodistorsion.es", "kind": "tcg"},
-    {"id": "gameria", "name": "Gameria", "url": "https://gameria.es", "kind": "tcg", "search": "https://gameria.es/es/busqueda?controller=search&s={q}"},
-    {"id": "amazon", "name": "Amazon.es", "url": "https://www.amazon.es", "kind": "big", "search": "https://www.amazon.es/s?k={q}&i=toys"},
-    {"id": "elcorteingles", "name": "El Corte Inglés", "url": "https://www.elcorteingles.es", "kind": "big", "search": "https://www.elcorteingles.es/search-nwx/1/?s={q}"},
-    {"id": "carrefour", "name": "Carrefour", "url": "https://www.carrefour.es", "kind": "big", "search": "https://www.carrefour.es/?q={q}"},
-    {"id": "fnac", "name": "Fnac", "url": "https://www.fnac.es", "kind": "big", "search": "https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}"},
-    {"id": "game", "name": "GAME", "url": "https://www.game.es", "kind": "big", "search": "https://www.game.es/buscar/{q}"},
-    {"id": "toysrus", "name": "Toys R Us", "url": "https://www.toysrus.es", "kind": "big", "search": "https://www.toysrus.es/search?q={q}"}
+    {
+      "id": "universetcg",
+      "name": "Universe TCG",
+      "url": "https://www.universetcg.com",
+      "kind": "tcg"
+    },
+    {
+      "id": "mundodistorsion",
+      "name": "Mundo Distorsión",
+      "url": "https://mundodistorsion.es",
+      "kind": "tcg"
+    },
+    {
+      "id": "gameria",
+      "name": "Gameria",
+      "url": "https://gameria.es",
+      "kind": "tcg",
+      "search": "https://gameria.es/es/busqueda?controller=search&s={q}"
+    },
+    {
+      "id": "pokemillon",
+      "name": "Pokemillon",
+      "url": "https://www.pokemillon.com",
+      "kind": "tcg",
+      "pokemon_only": true
+    },
+    {
+      "id": "thepokeshop",
+      "name": "The Poke Shop",
+      "url": "https://thepoke.shop",
+      "kind": "tcg",
+      "pokemon_only": true
+    },
+    {
+      "id": "tcgbardeck",
+      "name": "TCG Bardeck",
+      "url": "https://www.tcgbardeck.com",
+      "kind": "tcg"
+    },
+    {
+      "id": "flashstore",
+      "name": "Flash Store",
+      "url": "https://flashstore.es",
+      "kind": "tcg"
+    },
+    {
+      "id": "toyplanet",
+      "name": "Toy Planet",
+      "url": "https://www.toyplanet.com",
+      "kind": "big",
+      "collection": "pokemon"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon.es",
+      "url": "https://www.amazon.es",
+      "kind": "big",
+      "search": "https://www.amazon.es/s?k={q}&i=toys"
+    },
+    {
+      "id": "elcorteingles",
+      "name": "El Corte Inglés",
+      "url": "https://www.elcorteingles.es",
+      "kind": "big",
+      "search": "https://www.elcorteingles.es/search-nwx/1/?s={q}"
+    },
+    {
+      "id": "carrefour",
+      "name": "Carrefour",
+      "url": "https://www.carrefour.es",
+      "kind": "big",
+      "search": "https://www.carrefour.es/?q={q}"
+    },
+    {
+      "id": "fnac",
+      "name": "Fnac",
+      "url": "https://www.fnac.es",
+      "kind": "big",
+      "search": "https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}"
+    },
+    {
+      "id": "game",
+      "name": "GAME",
+      "url": "https://www.game.es",
+      "kind": "big",
+      "search": "https://www.game.es/buscar/{q}"
+    },
+    {
+      "id": "toysrus",
+      "name": "Toys R Us",
+      "url": "https://www.toysrus.es",
+      "kind": "big",
+      "search": "https://www.toysrus.es/search?q={q}"
+    }
   ],
   "group_threshold": 0.55,
-  "history_points": 90
+  "history_points": 90,
+  "avisos": {
+    "idiomas": [
+      "es",
+      "en",
+      "ja"
+    ],
+    "bajada_minima_pct": 5,
+    "max_mensajes": 25,
+    "excluir": [
+      "psa",
+      "cgc",
+      "graded"
+    ]
+  }
 }

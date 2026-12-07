@@ -12,8 +12,10 @@ from urllib.parse import quote_plus
 
 import requests
 
-from common import (CONFIG, DATA, group_offers, is_pokemon_tcg, language, load_json, parse_jsonld,
-                    parse_price, parse_shopify, parse_woocommerce, product_type, save_json, html)
+import html
+
+from common import (CONFIG, DATA, SetIndex, group_offers, is_pokemon_tcg, language, load_json, parse_jsonld,
+                    parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief)
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": CONFIG["user_agent"], "Accept-Language": "es-ES,es;q=0.9"})
@@ -29,8 +31,9 @@ def get(url, **kw):
 
 def try_shopify(store):
     found, page = [], 1
-    while page <= 25:
-        r = get(f"{store['url'].rstrip('/')}/products.json", params={"limit": 250, "page": page})
+    base = store["url"].rstrip("/") + (f"/collections/{store['collection']}" if store.get("collection") else "")
+    while page <= 40:
+        r = get(f"{base}/products.json", params={"limit": 250, "page": page})
         if r.status_code != 200 or "json" not in r.headers.get("content-type", ""):
             return None if page == 1 else found
         items = parse_shopify(r.json(), store["url"])
@@ -118,7 +121,7 @@ def try_search_page(store):
 
 def scrape(store):
     methods = [("shopify", try_shopify), ("woocommerce", try_woocommerce), ("busqueda", try_search_page)]
-    if store["kind"] == "big":
+    if store["kind"] == "big" and not store.get("collection"):
         methods = [("busqueda", try_search_page)]
     last_error = "sin resultados"
     for name, fn in methods:
@@ -129,7 +132,7 @@ def scrape(store):
             continue
         if items is None:
             continue
-        items = [i for i in items if is_pokemon_tcg(i["title"])]
+        items = [i for i in items if is_pokemon_tcg(i["title"], store.get("pokemon_only", False))]
         if items:
             return items, {"ok": True, "metodo": name, "productos": len(items)}
         last_error = f"{name}: 0 productos de Pokémon TCG"
@@ -137,6 +140,7 @@ def scrape(store):
 
 
 def main():
+    sets = SetIndex(load_json(DATA / "sets.json", {"sets": []})["sets"])
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     offers, status = [], {}
     only = set(sys.argv[1:])
@@ -144,19 +148,33 @@ def main():
         if only and store["id"] not in only:
             continue
         items, st = scrape(store)
-        status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], **st}
+        status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], "url": store["url"], **st}
         print(store["id"], st, flush=True)
         for i in items:
+            found = sets.match(i["title"], i.get("hint", ""))
             offers.append({**i, "store": store["id"], "type": product_type(f"{i['title']} {i.get('hint', '')}"),
-                           "lang": language(i["title"])})
+                           "lang": language(i["title"]), "set": found["id"] if found else None})
+
+    prev_data = load_json(DATA / "precios.json", {})
+    prev_offers = {o["url"]: o for g in prev_data.get("grupos", []) for o in g["offers"]}
+    prev_status = prev_data.get("tiendas", {})
+    # A store that worked last time but failed now keeps its previous offers (marked as not refreshed),
+    # so a temporary block does not look like products vanishing and coming back.
+    for sid, st in status.items():
+        if not st["ok"] and prev_status.get(sid, {}).get("ok"):
+            kept = [dict(o, viejo=True, type=o.get("type") or product_type(o["title"]),
+                         lang=o.get("lang") or language(o["title"]), set=o.get("set"))
+                    for o in prev_offers.values() if o["store"] == sid]
+            offers += kept
+            st["error"] = f"{st.get('error', '')} (se muestran los datos anteriores)".strip()
 
     overrides = load_json(DATA / "agrupar.json", {})
     groups = group_offers(offers, overrides=overrides)
-    previous = {g["key"]: g for g in load_json(DATA / "precios.json", {}).get("grupos", [])}
-
+    seen = load_json(DATA / "vistos.json", {})
     history = load_json(DATA / "historial.json", {})
     today = now[:10]
     changes = []
+    drop_pct = CONFIG.get("avisos", {}).get("bajada_minima_pct", 5) / 100
     for g in groups:
         pts = history.setdefault(g["key"], [])
         if g["best"] is not None:
@@ -165,20 +183,45 @@ def main():
             else:
                 pts.append([today, g["best"]])
             del pts[:-CONFIG["history_points"]]
-        old = previous.get(g["key"])
-        if old:
-            if old.get("best") is None and g["best"] is not None:
-                changes.append({"key": g["key"], "tipo": "reposicion", "precio": g["best"]})
-            elif old.get("best") and g["best"] and g["best"] < old["best"] - 0.009:
-                changes.append({"key": g["key"], "tipo": "bajada", "antes": old["best"], "precio": g["best"]})
-        elif previous and g["best"] is not None:
-            changes.append({"key": g["key"], "tipo": "nuevo", "precio": g["best"]})
-    if sum(1 for c in changes if c["tipo"] == "nuevo") > 60:  # a store or the grouping changed: not real news
+        info = seen.setdefault(g["key"], {"visto": now})
+        for o in g["offers"]:
+            if o.get("viejo"):
+                continue
+            old = prev_offers.get(o["url"])
+            base = {"key": g["key"], "tienda": o["store"], "url": o["url"], "precio": o["price"]}
+            if old is None:
+                if prev_status.get(o["store"], {}).get("ok"):  # store was already tracked: real new listing
+                    changes.append({**base, "tipo": "nuevo", "disponible": o["available"]})
+            elif o["available"] and not old.get("available"):
+                changes.append({**base, "tipo": "reposicion"})
+                info["repuesto"] = now
+            elif o["available"] and old.get("price") and o["price"] <= old["price"] * (1 - drop_pct):
+                changes.append({**base, "tipo": "bajada", "antes": old["price"]})
+        g["visto"] = info["visto"]
+        g["repuesto"] = info.get("repuesto")
+    if sum(1 for c in changes if c["tipo"] == "nuevo") > 80:  # a store's catalogue changed shape: not news
         changes = [c for c in changes if c["tipo"] != "nuevo"]
 
-    save_json(DATA / "precios.json", {"actualizado": now, "tiendas": status, "grupos": groups})
+    for g in groups:
+        for o in g["offers"]:
+            o.pop("hint", None)
+    used = {g["set"] for g in groups if g.get("set")}
+    set_info = {s["id"]: set_brief(s) for s in sets.by_id.values() if s["id"] in used}
+    # precios.json only changes when the data does (keeps the git history small);
+    # the time of the last check goes to the tiny estado.json
+    save_json(DATA / "precios.json", {"tiendas": status, "sets": set_info, "grupos": groups})
+    save_json(DATA / "estado.json", {"actualizado": now, "ofertas": len(offers), "productos": len(groups)})
+    save_json(DATA / "vistos.json", seen)
     save_json(DATA / "historial.json", history)
-    save_json(DATA / "cambios.json", {"actualizado": now, "cambios": changes})
+    if changes:
+        log = load_json(DATA / "cambios.json", {}).get("cambios", [])
+        for c in changes:
+            c["fecha"] = now
+        save_json(DATA / "cambios.json", {"cambios": (changes + log)[:300], "ultimos": len(changes)})
+    else:
+        old = load_json(DATA / "cambios.json", {})
+        if old.get("ultimos"):
+            save_json(DATA / "cambios.json", {**old, "ultimos": 0})
     print(f"{len(offers)} ofertas, {len(groups)} productos, {len(changes)} cambios")
 
 

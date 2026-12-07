@@ -2,12 +2,12 @@ name: Robot de datos
 
 on:
   schedule:
-    - cron: "23 5,11,17,22 * * *"   # precios y alertas, 4 veces al día (UTC)
-    - cron: "41 3 * * 1"           # tiendas del mapa, los lunes
+    - cron: "*/10 * * * *"   # precios y avisos cada 10 min (GitHub puede retrasarlo unos minutos)
+    - cron: "41 3 * * 1"     # tiendas del mapa y sets, los lunes
   workflow_dispatch:
     inputs:
       tiendas:
-        description: "Actualizar también el mapa de tiendas"
+        description: "Actualizar también el mapa de tiendas y los sets"
         type: boolean
         default: false
 
@@ -22,21 +22,28 @@ concurrency:
 jobs:
   datos:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -r requirements.txt
+      - name: Sets (TCGdex)
+        if: github.event.schedule == '41 3 * * 1' || inputs.tiendas || hashFiles('docs/data/sets.json') == ''
+        run: python scripts/sets.py
       - name: Precios
         run: python scripts/precios.py
       - name: Tiendas del mapa
         if: github.event.schedule == '41 3 * * 1' || inputs.tiendas
         run: python scripts/tiendas.py
-      - name: Alertas
+      - name: Avisos (Telegram, Discord, ntfy)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python scripts/alertas.py
       - name: Guardar datos
@@ -44,5 +51,6 @@ jobs:
           git config user.name "radar-tcg-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data
-          git diff --cached --quiet || git commit -m "Datos $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Datos $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && break; sleep 5; done

@@ -1,14 +1,18 @@
-"""Alert robot: sends a push notification (ntfy.sh) when an alert from a GitHub issue is met.
+"""Alert robot.
 
-Alerts are issues labelled "alerta" opened by the repo owner with the "Nueva alerta" form
-(the web pre-fills it). The ntfy topic lives in the NTFY_TOPIC secret, never in the repo.
+1. Feed: every new listing, restock and price drop found by precios.py goes to the configured
+   channels (Telegram, Discord, ntfy), filtered by language and excluded words (config "avisos").
+2. Personal alerts: issues labelled "alerta" opened by the repo owner with the "Nueva alerta" form
+   (the web pre-fills it): a price limit and/or restock for one product.
+Channel secrets never live in the repo (see notify.py).
 """
 import os
 import re
 
 import requests
 
-from common import CONFIG, DATA, load_json, save_json
+import notify
+from common import CONFIG, DATA, load_json, save_json, strip_accents
 
 API = f"https://api.github.com/repos/{CONFIG['owner']}/{CONFIG['repo']}"
 
@@ -48,12 +52,55 @@ def due(alert, group, state):
     return None
 
 
+def event_for(group, offer, kind, sets, stores, **extra):
+    set_info = sets.get(group.get("set") or "", {})
+    set_name = (set_info.get("es") if group["lang"] == "es" else None) or set_info.get("en") or set_info.get("es")
+    return {"tipo": kind, "nombre": group["name"], "precio": offer["price"], "url": offer["url"],
+            "imagen": offer.get("image") or set_info.get("logo_es") or set_info.get("logo_en"),
+            "tienda_nombre": stores.get(offer["store"], {}).get("nombre", offer["store"]),
+            "lang": group["lang"], "set_nombre": set_name, **extra}
+
+
+def feed_events(precios, cambios):
+    cfg = CONFIG.get("avisos", {})
+    langs = set(cfg.get("idiomas") or [])
+    excl = [strip_accents(w) for w in cfg.get("excluir", [])]
+    groups = {g["key"]: g for g in precios.get("grupos", [])}
+    out = []
+    for c in cambios.get("cambios", [])[:cambios.get("ultimos", 0)]:
+        g = groups.get(c["key"])
+        if not g or (langs and g["lang"] not in langs):
+            continue
+        if c["tipo"] == "nuevo" and not c.get("disponible"):
+            continue  # listed but not buyable yet: wait for the restock event
+        if any(w in strip_accents(g["name"]) for w in excl):
+            continue
+        offer = next((o for o in g["offers"] if o["url"] == c.get("url")), None)
+        if not offer:
+            continue
+        extra = {"antes": c["antes"]} if c.get("antes") else {}
+        out.append(event_for(g, offer, c["tipo"], precios.get("sets", {}), precios.get("tiendas", {}), **extra))
+    return out
+
+
 def main():
-    token = os.environ.get("GITHUB_TOKEN")
-    topic = os.environ.get("NTFY_TOPIC")
-    if not topic:
-        print("Sin NTFY_TOPIC: no se envían avisos")
+    active = notify.channels()
+    if not any(active.values()):
+        print("Sin canales configurados (TELEGRAM_TOKEN/TELEGRAM_CHAT_ID, DISCORD_WEBHOOK o NTFY_TOPIC)")
         return
+    precios = load_json(DATA / "precios.json", {})
+    cambios = load_json(DATA / "cambios.json", {})
+    limit = CONFIG.get("avisos", {}).get("max_mensajes", 25)
+
+    events = feed_events(precios, cambios)
+    for ev in events[:limit]:
+        notify.send(ev)
+    if len(events) > limit:
+        notify.send_text(f"Radar TCG: {len(events) - limit} cambios más. Míralos en "
+                         f"https://{CONFIG['owner']}.github.io/{CONFIG['repo']}/#alertas")
+    print(len(events), "avisos del canal general")
+
+    token = os.environ.get("GITHUB_TOKEN")
     headers = {"Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -62,8 +109,7 @@ def main():
     r.raise_for_status()
     alerts = [parse_alert(i) for i in r.json()
               if i.get("user", {}).get("login", "").lower() == CONFIG["owner"].lower() and "pull_request" not in i]
-
-    groups = {g["key"]: g for g in load_json(DATA / "precios.json", {}).get("grupos", [])}
+    groups = {g["key"]: g for g in precios.get("grupos", [])}
     sent = load_json(DATA / "avisos.json", {})
     for alert in alerts:
         group = groups.get(alert["key"])
@@ -75,8 +121,7 @@ def main():
         if not msg:
             continue
         top = next((o for o in group["offers"] if o["available"]), group["offers"][0])
-        requests.post(f"https://ntfy.sh/{topic}", data=msg.encode("utf-8"), timeout=20, headers={
-            "Title": "Radar TCG", "Tags": "bell", "Click": top["url"]})
+        notify.send(event_for(group, top, "alerta", precios.get("sets", {}), precios.get("tiendas", {}), extra=msg))
         state["precio"] = group["best"]
         print("aviso enviado:", alert["numero"], msg)
     save_json(DATA / "avisos.json", sent)
