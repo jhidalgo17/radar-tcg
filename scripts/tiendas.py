@@ -16,26 +16,33 @@ from common import CONFIG, DATA, ROOT, load_json, save_json, strip_accents
 
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
             "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
-QUERY = r"""
-[out:json][timeout:180];
-area["ISO3166-1"="ES"][admin_level=2]->.es;
-(
-  nwr["shop"~"^(games|hobby|anime|collector|comic|trade_cards)$"](area.es);
-  nwr["shop"="books"]["name"~"c[oó]mic|manga|norma",i](area.es);
-  nwr["shop"]["name"~"tcg|pok[eé]mon|cartas|card|magic|juegos de mesa|frikis?|otaku",i](area.es);
-  nwr["shop"="video_games"](area.es);
-  nwr["brand"~"^(GAME|Fnac|El Corte Ingl[eé]s|Toys ?\"?R\"? ?Us|Juguettos|Abacus|Norma C[oó]mics)$",i](area.es);
-  nwr["shop"~"^(hypermarket|supermarket)$"]["name"~"^Carrefour$"](area.es);
-);
-out center tags;
-"""
+HEAD = '[out:json][timeout:300];area["ISO3166-1"="ES"][admin_level=2]->.es;'
+QUERIES = [
+    # specialised shop types (cheap: tag match only)
+    'nwr["shop"~"^(games|hobby|anime|collector|comic|trade_cards|video_games)$"](area.es);',
+    # general shops whose name points to cards, comics or manga
+    'nwr["shop"~"^(toys|books|gift|variety_store|second_hand|stationery|kiosk|electronics)$"]'
+    '["name"~"tcg|pok[eé]mon|cartas|cards?|magic|juegos de mesa|frikis?|otaku|c[oó]mics?|manga|norma",i](area.es);',
+    # chains known to sell Pokémon TCG
+    'nwr["brand"~"^(GAME|Fnac|El Corte Ingl[eé]s|Toys R Us|Juguettos|Abacus|Norma C[oó]mics)$",i](area.es);'
+    'nwr["shop"="hypermarket"]["name"~"^Carrefour",i](area.es);',
+]
+QUERY = HEAD + "(" + "".join(QUERIES) + ");out center tags;"  # kept for reference/tests
 CHAINS = re.compile(r"^(game|fnac|el corte ingles|toys ?r ?us|juguettos|abacus|carrefour|norma comics)$")
 SPECIALISED_SHOPS = {"games", "hobby", "anime", "collector", "comic", "trade_cards"}
 TCG_NAME = re.compile(r"tcg|pokemon|cartas|card|magic|juegos de mesa|friki|otaku|manga|comic")
 
 
+NOT_TCG = re.compile(r"filatel|numism|monedas|sellos|antiguedades|antiques|militar|modelismo ferroviario|tren(es)? |patos|duck")
+
+
 def classify(tags):
+    """Return the store category, or None if the shop is clearly not a card/game shop."""
     name = strip_accents(tags.get("name", ""))
+    if NOT_TCG.search(name):
+        return None
+    if tags.get("shop") == "collector" and not TCG_NAME.search(name):
+        return None
     brand = strip_accents(tags.get("brand", "") or name)
     shop = tags.get("shop", "")
     if CHAINS.match(brand.replace('"', "").strip()) or CHAINS.match(name):
@@ -52,20 +59,38 @@ def address(tags):
     return ", ".join(p for p in (street, tags.get("addr:postcode", ""), city) if p)
 
 
+def run_query(body, headers):
+    q = HEAD + "(" + body + ");out center tags;"
+    for url in OVERPASS:
+        try:
+            r = requests.post(url, data={"data": q}, timeout=330, headers=headers)
+            if r.status_code == 200 and r.text.lstrip().startswith("{"):
+                data = r.json()
+                if "remark" in data and not data.get("elements"):
+                    print("overpass", url, data["remark"][:120])
+                    continue
+                return data.get("elements", [])
+            print("overpass", url, r.status_code, r.text[:120].replace("\\n", " "))
+        except requests.RequestException as exc:
+            print("overpass", url, exc)
+    return None
+
+
 def fetch_osm():
     headers = {"User-Agent": f"RadarTCG/0.1 (+https://github.com/{CONFIG['owner']}/{CONFIG['repo']})",
                "Accept": "application/json, */*", "Referer": f"https://{CONFIG['owner']}.github.io/{CONFIG['repo']}/"}
-    for attempt in range(2):
-        for url in OVERPASS:
-            try:
-                r = requests.post(url, data={"data": QUERY}, timeout=240, headers=headers)
-                if r.status_code == 200 and r.text.lstrip().startswith("{"):
-                    return r.json().get("elements", [])
-                print("overpass", url, r.status_code, r.text[:120].replace("\n", " "))
-            except requests.RequestException as exc:
-                print("overpass", url, exc)
-        time.sleep(30)
-    return None
+    elements = []
+    for body in QUERIES:
+        part = run_query(body, headers)
+        if part is None:
+            time.sleep(30)
+            part = run_query(body, headers)
+        if part is None:
+            return None
+        print("overpass:", len(part), "elementos")
+        elements += part
+        time.sleep(5)
+    return elements
 
 
 def geocode(query):
@@ -75,6 +100,18 @@ def geocode(query):
                      headers={"User-Agent": CONFIG["user_agent"]}, timeout=30)
     hits = r.json() if r.status_code == 200 else []
     return (float(hits[0]["lat"]), float(hits[0]["lon"])) if hits else None
+
+
+def dedupe(stores):
+    """Drop entries with the same name within ~150 m (OSM often has a node and a building)."""
+    kept = []
+    for s in stores:
+        key = re.sub(r"[^a-z0-9]", "", strip_accents(s["nombre"]))
+        if any(re.sub(r"[^a-z0-9]", "", strip_accents(k["nombre"])) == key
+               and abs(k["lat"] - s["lat"]) < 0.0014 and abs(k["lon"] - s["lon"]) < 0.0018 for k in kept):
+            continue
+        kept.append(s)
+    return kept
 
 
 def main():
@@ -93,10 +130,13 @@ def main():
             lon = el.get("lon") or el.get("center", {}).get("lon")
             if lat is None:
                 continue
+            category = classify(tags)
+            if category is None:
+                continue
             sid = f"osm-{el['type'][0]}{el['id']}"
             stores[sid] = {
                 "id": sid, "nombre": tags["name"], "lat": round(lat, 6), "lon": round(lon, 6),
-                "categoria": classify(tags), "direccion": address(tags),
+                "categoria": category, "direccion": address(tags),
                 "web": tags.get("website") or tags.get("contact:website") or "",
                 "horario": tags.get("opening_hours", ""), "fuente": "osm",
                 "torneos": {}, "cp": None,
@@ -131,7 +171,8 @@ def main():
         target["vende_tcg"] = ex.get("vende_tcg", True)
         target["verificado"] = ex.get("fuente_info", "")
 
-    out = sorted(stores.values(), key=lambda s: s["nombre"].lower())
+    out = dedupe(sorted(stores.values(), key=lambda s: (not s["torneos"], s["nombre"].lower())))
+    out.sort(key=lambda s: s["nombre"].lower())
     save_json(DATA / "tiendas.json", {
         "actualizado": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "licencia": "Datos de tiendas © colaboradores de OpenStreetMap (ODbL)",

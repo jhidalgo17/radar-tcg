@@ -171,8 +171,10 @@ def main():
                 changes.append({"key": g["key"], "tipo": "reposicion", "precio": g["best"]})
             elif old.get("best") and g["best"] and g["best"] < old["best"] - 0.009:
                 changes.append({"key": g["key"], "tipo": "bajada", "antes": old["best"], "precio": g["best"]})
-        elif previous:
+        elif previous and g["best"] is not None:
             changes.append({"key": g["key"], "tipo": "nuevo", "precio": g["best"]})
+    if sum(1 for c in changes if c["tipo"] == "nuevo") > 60:  # a store or the grouping changed: not real news
+        changes = [c for c in changes if c["tipo"] != "nuevo"]
 
     save_json(DATA / "precios.json", {"actualizado": now, "tiendas": status, "grupos": groups})
     save_json(DATA / "historial.json", history)

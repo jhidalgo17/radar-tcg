@@ -113,3 +113,14 @@ def test_alert_rules():
     assert due(alert, group, {"precio": 54.5, "disponible": True}) is None
     assert "disponible" in due(alert, {"name": "ETB", "best": 60.0}, {"disponible": False})
     assert due(alert, {"name": "ETB", "best": None}, {}) is None
+
+
+def test_store_classification_and_dedupe():
+    from tiendas import classify, dedupe
+    assert classify({"shop": "collector", "name": "Filatèlia Monge"}) is None
+    assert classify({"shop": "collector", "name": "Col·leccions Omnia"}) is None
+    assert classify({"shop": "games", "name": "Gameria"}) == "especializada"
+    assert classify({"shop": "books", "brand": "Fnac", "name": "Fnac"}) == "cadena"
+    a = {"nombre": "Gameria", "lat": 41.3925, "lon": 2.1795, "torneos": {"tcg": True}}
+    b = {"nombre": "Gamería", "lat": 41.3926, "lon": 2.1796, "torneos": {}}
+    assert dedupe([a, b]) == [a]
