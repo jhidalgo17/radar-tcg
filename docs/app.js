@@ -8,8 +8,10 @@ const TYPES = [
 ];
 const TYPE = Object.fromEntries(TYPES.map(([k, i, s, l]) => [k, { icon: i, short: s, label: l }]));
 const TYPE_WORDS = { etb: "etb elite trainer box caja entrenador elite", booster_box: "booster box caja sobres display", bundle: "booster bundle", pack: "sobre booster pack", blister: "blister", tin: "lata tin", collection: "coleccion collection caja", upc: "ultra premium upc", deck: "mazo deck baraja" };
-const LANGS = [["", "🌐", "Todos"], ["es", "🇪🇸", "Español"], ["en", "🇬🇧", "Inglés"], ["ja", "🇯🇵", "Japonés"], ["otros", "🌏", "Otros"]];
-const FLAG = { es: "🇪🇸", en: "🇬🇧", ja: "🇯🇵", ko: "🇰🇷", zh: "🇨🇳", fr: "🇫🇷", it: "🇮🇹", de: "🇩🇪", pt: "🇵🇹", "?": "❔" };
+const LANGS = [["", "🌐", "Todos"], ["es", "es", "Español"], ["en", "en", "Inglés"], ["ja", "ja", "Japonés"], ["otros", "🌏", "Otros"]];
+// Flag emojis don't render on Windows, so flags are small images (flagcdn.com, free)
+const CC = { es: "es", en: "gb", ja: "jp", ko: "kr", zh: "cn", fr: "fr", it: "it", de: "de", pt: "pt" };
+const FLAG = new Proxy({}, { get: (_, l) => CC[l] ? `<img class="fl" src="https://flagcdn.com/w40/${CC[l]}.png" alt="${String(l).toUpperCase()}" title="${LANG_NAME[l] || l}" data-alt="${String(l).toUpperCase()}">` : "❔" });
 const LANG_NAME = { es: "español", en: "inglés", ja: "japonés", ko: "coreano", zh: "chino", fr: "francés", it: "italiano", de: "alemán", pt: "portugués", "?": "idioma sin indicar" };
 const MAIN_LANGS = ["es", "en", "ja"];
 const NEW_DAYS = 3;
@@ -81,6 +83,7 @@ function thumb(g, big = false) {
 document.addEventListener("error", (e) => {
   const im = e.target;
   if (im.tagName !== "IMG") return;
+  if (im.classList.contains("fl")) { im.replaceWith(Object.assign(document.createElement("b"), { className: "flt", textContent: im.dataset.alt })); return; }
   if (!im.dataset.icon) { im.style.visibility = "hidden"; return; } // favicons and small logos: just hide
   if (im.dataset.fb && !im.dataset.failed) { im.dataset.failed = 1; im.className = "logo"; im.src = im.dataset.fb; return; }
   im.replaceWith(Object.assign(document.createElement("span"), { className: "fallback", textContent: im.dataset.icon }));
@@ -106,7 +109,7 @@ function renderChips() {
   const otros = Object.entries(counts).filter(([k]) => !MAIN_LANGS.includes(k)).reduce((a, [, n]) => a + n, 0);
   $("#langChips").innerHTML = LANGS.map(([k, f, l]) => {
     const n = k === "" ? DATA.precios.grupos.length : k === "otros" ? otros : counts[k] || 0;
-    return `<button class="chip ${prefs.lang === k ? "on" : ""}" data-lang="${k}">${f} ${l}<span class="n">${n}</span></button>`;
+    return `<button class="chip ${prefs.lang === k ? "on" : ""}" data-lang="${k}">${CC[f] ? FLAG[f] : f} ${l}<span class="n">${n}</span></button>`;
   }).join("");
   $("#typeChips").innerHTML = `<button class="chip ${!prefs.type ? "on" : ""}" data-type="">✨ Todo</button>` +
     TYPES.filter(([k]) => k !== "other").map(([k, i, s]) => `<button class="chip ${prefs.type === k ? "on" : ""}" data-type="${k}">${i} ${s}</button>`).join("");
@@ -167,7 +170,7 @@ function tile(g) {
   return `<article class="tile" data-key="${esc(g.key)}" tabindex="0">
     ${thumb(g)}
     <div class="badges">${badgesOf(g)}</div>
-    <span class="flag" title="${esc(LANG_NAME[g.lang] || g.lang)}">${FLAG[g.lang] || "❔"}</span>
+    <span class="flag">${FLAG[g.lang]}</span>
     <button class="bellbtn" data-alert="${esc(g.key)}" aria-label="Crear alerta" title="Crear alerta">${hasAlert ? "🔔" : "🔕"}</button>
     <div class="info">
       <div class="meta"><span>${TYPE[g.type]?.icon || "✨"} ${esc(TYPE[g.type]?.short || "")}</span>${s ? `<span>· ${esc(setName(s, g.lang))}</span>` : ""}</div>

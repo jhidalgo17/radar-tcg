@@ -147,3 +147,8 @@ footer { text-align: center; padding: 24px 14px 40px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .dhead { grid-template-columns: 96px 1fr; }
 }
+
+.fl { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; vertical-align: -2px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.flag .fl { width: 26px; height: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.flt { font-size: 10px; background: #fff; color: #111; border-radius: 3px; padding: 1px 3px; }
+.chip .fl { margin-right: 2px; }

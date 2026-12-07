@@ -125,7 +125,7 @@ def test_collector_spanish_default(site, browser):
     assert names(page) == ["Pokémon Megaevolución Dominio Delta Caja de Entrenador Élite (Español)"]
     tile = page.locator(".tile").first
     assert "Repuesto" in tile.inner_text() and "-16%" in tile.inner_text()  # restocked 2h ago, 54,50 vs 64,95
-    assert "🇪🇸" in tile.inner_text()
+    assert tile.locator(".flag .fl, .flag .flt").first.get_attribute("alt") in ("ES", None) or "ES" in tile.inner_text()
     page.wait_for_function("document.querySelector('.tile .thumb img')?.classList.contains('logo')", timeout=4000)
     page.click("#setPicker")
     assert page.locator("#setGrid .setcard[data-set]").count() == 3  # "all" + 2 Spanish sets
