@@ -1,0 +1,13 @@
+[
+  {
+    "nombre": "Gameria",
+    "ciudad": "Barcelona",
+    "direccion": "Carrer d'Ausiàs Marc, 52, 08010 Barcelona",
+    "web": "https://gameria.es",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {"tcg": true},
+    "cp": null,
+    "fuente_info": "Torneo de JCC Pokémon de Gameria publicado en play.limitlesstcg.com (dirección en la ficha). Pendiente confirmar si organiza League Challenges/Cups con CP."
+  }
+]

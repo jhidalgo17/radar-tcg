@@ -1,0 +1,19 @@
+{
+  "owner": "jhidalgo17",
+  "repo": "radar-tcg",
+  "user_agent": "Mozilla/5.0 (compatible; RadarTCG/0.1; +https://github.com/jhidalgo17/radar-tcg)",
+  "search_terms": ["pokemon", "pokémon tcg", "pokemon jcc"],
+  "stores": [
+    {"id": "universetcg", "name": "Universe TCG", "url": "https://www.universetcg.com", "kind": "tcg"},
+    {"id": "mundodistorsion", "name": "Mundo Distorsión", "url": "https://mundodistorsion.es", "kind": "tcg"},
+    {"id": "gameria", "name": "Gameria", "url": "https://gameria.es", "kind": "tcg"},
+    {"id": "amazon", "name": "Amazon.es", "url": "https://www.amazon.es", "kind": "big", "search": "https://www.amazon.es/s?k={q}&i=toys"},
+    {"id": "elcorteingles", "name": "El Corte Inglés", "url": "https://www.elcorteingles.es", "kind": "big", "search": "https://www.elcorteingles.es/search-nwx/1/?s={q}"},
+    {"id": "carrefour", "name": "Carrefour", "url": "https://www.carrefour.es", "kind": "big", "search": "https://www.carrefour.es/?q={q}"},
+    {"id": "fnac", "name": "Fnac", "url": "https://www.fnac.es", "kind": "big", "search": "https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}"},
+    {"id": "game", "name": "GAME", "url": "https://www.game.es", "kind": "big", "search": "https://www.game.es/buscar/{q}"},
+    {"id": "toysrus", "name": "Toys R Us", "url": "https://www.toysrus.es", "kind": "big", "search": "https://www.toysrus.es/search?q={q}"}
+  ],
+  "group_threshold": 0.55,
+  "history_points": 90
+}

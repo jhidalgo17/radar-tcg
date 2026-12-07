@@ -1,0 +1,27 @@
+name: Nueva alerta de precio
+description: El robot te avisa en el móvil (ntfy) cuando se cumpla. Se rellena sola desde la web.
+title: "Alerta: "
+labels: ["alerta"]
+body:
+  - type: input
+    id: clave
+    attributes:
+      label: Clave del producto
+      description: La pone la web al pulsar «Avisarme en el móvil».
+    validations:
+      required: true
+  - type: input
+    id: precio
+    attributes:
+      label: Precio máximo (€)
+      description: Déjalo vacío si solo quieres saber cuándo vuelve a haber stock.
+  - type: dropdown
+    id: avisar
+    attributes:
+      label: Avisar de
+      options:
+        - Bajada de precio y reposición
+        - Solo bajada de precio
+        - Solo reposición
+    validations:
+      required: true

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar TCG · precios y tiendas de Pokémon TCG en España</title>
+<meta name="description" content="Compara precios de producto sellado de Pokémon TCG en tiendas de España, crea alertas y encuentra tiendas y torneos cerca de ti.">
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span>Radar TCG</div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="precios" aria-selected="true">Precios</button>
+    <button role="tab" data-tab="mapa">Mapa</button>
+    <button role="tab" data-tab="alertas">Alertas <span id="alertCount" class="pill hidden"></span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- PRECIOS -->
+  <section id="tab-precios" class="tab">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Buscar: ETB, Megaevolución, booster box…" autocomplete="off">
+      <div class="row">
+        <select id="fLang" aria-label="Idioma">
+          <option value="">Todos los idiomas</option>
+          <option value="es" selected>Español</option>
+          <option value="en">Inglés</option>
+          <option value="ja">Japonés</option>
+          <option value="otros">Otros idiomas</option>
+          <option value="?">Sin indicar</option>
+        </select>
+        <select id="fType" aria-label="Tipo de producto"><option value="">Todo tipo de producto</option></select>
+        <select id="fStore" aria-label="Tienda"><option value="">Todas las tiendas</option></select>
+        <select id="fSort" aria-label="Orden">
+          <option value="precio">Más barato</option>
+          <option value="tiendas">En más tiendas</option>
+          <option value="bajada">Mayor bajada</option>
+          <option value="nombre">Nombre</option>
+        </select>
+      </div>
+      <label class="check"><input id="fStock" type="checkbox" checked> Solo con stock</label>
+    </div>
+    <p id="meta" class="muted"></p>
+    <div id="list" class="cards"></div>
+    <details class="status">
+      <summary>Estado de las tiendas</summary>
+      <div id="storeStatus"></div>
+      <p class="muted small">Las grandes tiendas (Amazon, El Corte Inglés, Carrefour…) bloquean a menudo a los robots. Si una sale en rojo, sus precios no están en la comparación de hoy.</p>
+    </details>
+  </section>
+
+  <!-- MAPA -->
+  <section id="tab-mapa" class="tab hidden">
+    <div class="filters">
+      <div class="row">
+        <button id="locate" class="primary">📍 Usar mi ubicación</button>
+        <form id="placeForm" class="grow"><input id="place" type="search" placeholder="O escribe un sitio: Arc de Triomf, Barcelona"></form>
+        <select id="radius" aria-label="Radio">
+          <option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option>
+          <option value="10">10 km</option><option value="25">25 km</option><option value="100">100 km</option>
+        </select>
+      </div>
+      <div class="chips" id="mapChips">
+        <button class="chip on" data-f="especializada">Especializadas</button>
+        <button class="chip on" data-f="cadena">Cadenas con TCG</button>
+        <button class="chip" data-f="otra">Otras (videojuegos…)</button>
+        <button class="chip" data-f="tcg">Torneos TCG</button>
+        <button class="chip" data-f="vgc">Torneos VGC</button>
+        <button class="chip" data-f="go">Torneos GO</button>
+        <button class="chip" data-f="cp">Dan Championship Points</button>
+      </div>
+    </div>
+    <div id="map"></div>
+    <p id="mapMeta" class="muted"></p>
+    <div id="storeList" class="cards"></div>
+    <p class="muted small">Tiendas: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Torneos y CP: lista revisada a mano. Para ver los eventos oficiales con fecha, usa el <a href="https://events.pokemon.com/EventLocator/" target="_blank" rel="noopener">localizador de Play! Pokémon</a>. ¿Falta una tienda o un dato? <a id="addStore" target="_blank" rel="noopener">Añádela</a>.</p>
+  </section>
+
+  <!-- ALERTAS -->
+  <section id="tab-alertas" class="tab hidden">
+    <h2>Mis alertas</h2>
+    <p class="muted">Crea una alerta con la campana 🔔 de cualquier producto. Aquí verás si se cumple cada vez que abras la web.</p>
+    <div id="alertList" class="cards"></div>
+    <h2>Cambios desde la última revisión</h2>
+    <div id="changes" class="cards"></div>
+    <details class="status">
+      <summary>Recibir los avisos en el móvil</summary>
+      <ol class="small">
+        <li>Instala la app gratuita <b>ntfy</b> (Android o iPhone) y suscríbete a un tema con un nombre difícil de adivinar.</li>
+        <li>En GitHub: repositorio → Settings → Secrets and variables → Actions → <b>New repository secret</b> con nombre <code>NTFY_TOPIC</code> y ese tema.</li>
+        <li>En cada alerta pulsa <b>«Avisarme en el móvil»</b>: abre una incidencia de GitHub ya rellenada. Al crearla, el robot te avisará cuando baje el precio o haya reposición.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<dialog id="alertDialog">
+  <form method="dialog" id="alertForm">
+    <h3 id="adTitle"></h3>
+    <label>Avísame si baja de (€) <input id="adPrice" type="number" step="0.01" min="0" inputmode="decimal"></label>
+    <label class="check"><input id="adRestock" type="checkbox" checked> Y también si vuelve a haber stock</label>
+    <div class="row end">
+      <button value="cancel" class="ghost">Cancelar</button>
+      <button value="ok" class="primary">Guardar alerta</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="muted small">Radar TCG · precios revisados por un robot varias veces al día; confirma siempre el precio final y el envío en la tienda. <a id="repoLink" target="_blank" rel="noopener">Código y sugerencias</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+name: Añadir o corregir una tienda
+description: Tiendas que venden Pokémon TCG o que organizan torneos (TCG, VGC, GO).
+title: "Tienda: "
+labels: ["tienda"]
+body:
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre de la tienda
+    validations:
+      required: true
+  - type: input
+    id: direccion
+    attributes:
+      label: Dirección
+    validations:
+      required: true
+  - type: checkboxes
+    id: torneos
+    attributes:
+      label: ¿Qué organiza?
+      options:
+        - label: Torneos de JCC (TCG)
+        - label: Torneos de VGC (videojuego)
+        - label: Torneos de Pokémon GO
+        - label: League Challenges / League Cups que dan Championship Points
+  - type: input
+    id: fuente
+    attributes:
+      label: ¿Dónde se puede comprobar?
+      description: Enlace al localizador de Play! Pokémon, RK9, Limitless, web o redes de la tienda.
+    validations:
+      required: true

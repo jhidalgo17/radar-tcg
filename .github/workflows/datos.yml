@@ -1,0 +1,48 @@
+name: Robot de datos
+
+on:
+  schedule:
+    - cron: "23 5,11,17,22 * * *"   # precios y alertas, 4 veces al día (UTC)
+    - cron: "41 3 * * 1"           # tiendas del mapa, los lunes
+  workflow_dispatch:
+    inputs:
+      tiendas:
+        description: "Actualizar también el mapa de tiendas"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Precios
+        run: python scripts/precios.py
+      - name: Tiendas del mapa
+        if: github.event.schedule == '41 3 * * 1' || inputs.tiendas
+        run: python scripts/tiendas.py
+      - name: Alertas
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python scripts/alertas.py
+      - name: Guardar datos
+        run: |
+          git config user.name "radar-tcg-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git diff --cached --quiet || git commit -m "Datos $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push
