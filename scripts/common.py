@@ -60,7 +60,8 @@ LANGS = [
 
 OTHER_GAMES = re.compile(
     r"yu-?gi-?oh|one piece|magic|mtg\b|lorcana|dragon ball|digimon|union arena|flesh (and|&) blood|"
-    r"star wars unlimited|riftbound|weiss|vanguard|naruto|gundam|altered|sorcery|metazoo|grand archive"
+    r"star wars unlimited|riftbound|weiss|vanguard|naruto|gundam|altered|sorcery|metazoo|grand archive|"
+    r"final fantasy|\bopus\b|battle spirits|shadowverse|hololive|duel masters"
 )
 SINGLES = re.compile(r"\b\d{1,3}/\d{2,3}\b|\bpsa ?\d|\bcgc\b|\bbgs\b|graded|gradead|slab|\bsar\b|\bsir\b|full art")
 
@@ -83,11 +84,20 @@ def product_type(title):
     return "other"
 
 
+# Official Spanish product wording: a title with these and no other language mark is Spanish.
+SPANISH_WORDING = re.compile(
+    r"sobres? de mejora|juego de cartas coleccionables|baraja|caja de entrenador|megaevolucion|escarlata y purpura|"
+    r"espada y escudo|coleccion (premium|especial|de)|blister de|lata de|estuche|mazo de combate"
+)
+
+
 def language(title, default="?"):
     t = strip_accents(title)
     for key, pattern in LANGS:
         if re.search(pattern, t):
             return key
+    if SPANISH_WORDING.search(t):
+        return "es"
     return default
 
 
@@ -138,6 +148,10 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
                 continue
+            prices = sorted(o["price"] for o in g["offers"])
+            mid = prices[len(prices) // 2]
+            if mid and not (mid / 2.2 <= offer["price"] <= mid * 2.2):
+                continue  # same words but a very different price: a pack of 10 is not one tin
             score = similarity(tok, g["tokens"])
             if score > best_score:
                 best, best_score = g, score

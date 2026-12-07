@@ -184,3 +184,12 @@ def test_feed_filters():
         {"key": "k1", "url": "u1", "tipo": "nuevo", "precio": 50, "disponible": False}]}
     evs = alertas.feed_events(precios, cambios)
     assert [e["nombre"] for e in evs] == ["ETB ES"]
+
+
+def test_quality_fixes():
+    assert not is_pokemon_tcg("Final Fantasy TCG Booster Box 36 Sobres de OPUS 05 (Español)", pokemon_only=True)
+    assert language("Pokémon: Blíster de 3 Sobres de Mejora de Megaevolución-Dominio Delta") == "es"
+    assert language("Pokémon TCG: Mega Evolution—Pitch Black Booster Bundle") == "?"
+    a = {"title": "Mini lata Fábula Sombría (Español)", "price": 19.9, "available": True, "url": "a", "store": "s1", "type": "tin", "lang": "es"}
+    b = {"title": "10 Mini latas Fábula Sombría (Español)", "price": 134.5, "available": True, "url": "b", "store": "s2", "type": "tin", "lang": "es"}
+    assert len(group_offers([a, b], threshold=0.1)) == 2

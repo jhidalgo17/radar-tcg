@@ -133,6 +133,7 @@ def scrape(store):
         if items is None:
             continue
         items = [i for i in items if is_pokemon_tcg(i["title"], store.get("pokemon_only", False))]
+        items = list({i["url"]: i for i in items}.values())  # the same product can come from two searches
         if items:
             return items, {"ok": True, "metodo": name, "productos": len(items)}
         last_error = f"{name}: 0 productos de Pokémon TCG"
