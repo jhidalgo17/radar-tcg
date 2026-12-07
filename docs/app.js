@@ -256,7 +256,7 @@ function renderSetGrid() {
   const sets = Object.values(DATA.precios.sets || {}).filter((s) => counts[s.id] && (!q || norm([s.es, s.en, s.ja, s.id, s.serie_es, s.serie_en].join(" ")).includes(q)));
   const series = {};
   sets.forEach((s) => { const k = s.serie || "otros"; (series[k] ||= { name: (lang === "es" && s.serie_es) || s.serie_en || s.serie || "Otras", order: 0, sets: [] }).sets.push(s); series[k].order = Math.max(series[k].order, s.order || 0); });
-  const blocks = Object.values(series).sort((a, b) => b.order - a.order).map((se) => `
+  const blocks = Object.entries(series).sort(([ka, a], [kb, b]) => (ka === "ja") - (kb === "ja") || b.order - a.order).map(([, se]) => `
     <div class="serie">${esc(se.name)}</div>
     <div class="sets">${se.sets.sort((a, b) => (b.order || 0) - (a.order || 0)).map((s) => {
       const logo = setLogo(s, lang);

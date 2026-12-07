@@ -193,3 +193,14 @@ def test_quality_fixes():
     a = {"title": "Mini lata Fábula Sombría (Español)", "price": 19.9, "available": True, "url": "a", "store": "s1", "type": "tin", "lang": "es"}
     b = {"title": "10 Mini latas Fábula Sombría (Español)", "price": 134.5, "available": True, "url": "b", "store": "s2", "type": "tin", "lang": "es"}
     assert len(group_offers([a, b], threshold=0.1)) == 2
+
+
+def test_same_set_same_type_groups_across_wording():
+    a = {"title": "Sobre Dominio Delta | Delta Reign (Español)", "price": 5.95, "available": True, "url": "a", "store": "s1",
+         "type": "pack", "lang": "es", "set": "me06"}
+    b = {"title": "Sobre Pokémon Megaevolución Dominio Delta Surtido", "price": 5.5, "available": True, "url": "b", "store": "s2",
+         "type": "pack", "lang": "es", "set": "me06"}
+    c = {"title": "Lata Mega Charizard ex (Español)", "price": 25, "available": True, "url": "c", "store": "s1", "type": "tin", "lang": "es", "set": "me06"}
+    d = {"title": "Lata Mega Clefable ex (Español)", "price": 25, "available": True, "url": "d", "store": "s2", "type": "tin", "lang": "es", "set": "me06"}
+    groups = group_offers([a, b, c, d])
+    assert sorted(g["stores"] for g in groups) == [1, 1, 2]

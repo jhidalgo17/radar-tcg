@@ -124,6 +124,9 @@ def similarity(a, b):
     return len(a & b) / len(a | b)
 
 
+SET_UNIQUE_TYPES = {"etb", "booster_box", "bundle", "pack"}
+
+
 def group_offers(offers, threshold=None, overrides=None):
     """Cluster offers from different stores that are the same product.
 
@@ -153,6 +156,8 @@ def group_offers(offers, threshold=None, overrides=None):
             if mid and not (mid / 2.2 <= offer["price"] <= mid * 2.2):
                 continue  # same words but a very different price: a pack of 10 is not one tin
             score = similarity(tok, g["tokens"])
+            if offer["type"] in SET_UNIQUE_TYPES and g.get("set") and g["set"] == offer.get("set"):
+                score = max(score, 0.99)  # one ETB / booster box / bundle / pack per set and language
             if score > best_score:
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
