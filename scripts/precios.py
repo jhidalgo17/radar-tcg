@@ -73,7 +73,11 @@ def parse_prestashop(page, base):
         if price is None:
             continue
         img = re.search(r'<img[^>]+(?:data-full-size-image-url|src)="([^"]+)"', block)
-        out.append({"title": html.unescape(re.sub(r"<[^>]+>", "", m.group(2)).strip()), "price": price,
+        title = html.unescape(re.sub(r"<[^>]+>", "", m.group(2)).strip())
+        alt = re.search(r'<img[^>]+alt="([^"]+)"', block)
+        if (title.endswith("...") or title.endswith("…")) and alt:
+            title = html.unescape(alt.group(1)).split(" | ")[0].strip()
+        out.append({"title": title, "price": price,
                     "available": not re.search(r"agotado|sin stock|out of stock", block, re.I),
                     "url": m.group(1), "image": img.group(1) if img else None})
     return out

@@ -6,7 +6,7 @@
   "stores": [
     {"id": "universetcg", "name": "Universe TCG", "url": "https://www.universetcg.com", "kind": "tcg"},
     {"id": "mundodistorsion", "name": "Mundo Distorsión", "url": "https://mundodistorsion.es", "kind": "tcg"},
-    {"id": "gameria", "name": "Gameria", "url": "https://gameria.es", "kind": "tcg"},
+    {"id": "gameria", "name": "Gameria", "url": "https://gameria.es", "kind": "tcg", "search": "https://gameria.es/es/busqueda?controller=search&s={q}"},
     {"id": "amazon", "name": "Amazon.es", "url": "https://www.amazon.es", "kind": "big", "search": "https://www.amazon.es/s?k={q}&i=toys"},
     {"id": "elcorteingles", "name": "El Corte Inglés", "url": "https://www.elcorteingles.es", "kind": "big", "search": "https://www.elcorteingles.es/search-nwx/1/?s={q}"},
     {"id": "carrefour", "name": "Carrefour", "url": "https://www.carrefour.es", "kind": "big", "search": "https://www.carrefour.es/?q={q}"},

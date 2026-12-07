@@ -64,6 +64,9 @@ def test_jsonld_prestashop_amazon():
           '</article><article class="product-miniature"><h3 class="product-title"><a href="https://p.es/b">B</a></h3>'
           '<span class="price">9,95 €</span> Agotado</article>')
     items = parse_prestashop(ps, "https://p.es")
+    trunc = ('<article class="product-miniature"><img src="x.jpg" alt="Pokémon Caja de Entrenador Élite (Español) | Juegos de Cartas | Gameria">'
+             '<h2 class="h3 product-title"><a href="https://g.es/1">Pokémon Caja de...</a></h2><span class="price">49,95&nbsp;€</span></article>')
+    assert parse_prestashop(trunc, "https://g.es")[0]["title"] == "Pokémon Caja de Entrenador Élite (Español)"
     assert items[0]["price"] == 49.95 and items[0]["available"] and not items[1]["available"]
     amz = ('<div data-component-type="s-search-result"><img class="s-image" src="m.jpg"><h2 class="a"><a href="/Pokemon-ETB/dp/B0ABCDEFGH/ref=1">'
            '<span>Pokémon ETB Español</span></a></h2><span class="a-price"><span class="a-offscreen">48,99 €</span></span></div>')
