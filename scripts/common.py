@@ -94,8 +94,8 @@ STOP = set(
 )
 
 
-def tokens(title):
-    t = strip_accents(html.unescape(title or ""))
+def tokens(title, hint=""):
+    t = strip_accents(html.unescape(f"{title} {hint}"))
     t = re.sub(r"[^a-z0-9]+", " ", t)
     return {w for w in t.split() if w not in STOP and len(w) > 1}
 
@@ -118,7 +118,7 @@ def group_offers(offers, threshold=None, overrides=None):
     groups = []
     for offer in sorted(offers, key=lambda o: o["title"]):
         forced = overrides.get(offer["url"])
-        tok = tokens(offer["title"])
+        tok = tokens(offer["title"], offer.get("hint", ""))
         best, best_score = None, 0.0
         for g in groups:
             if forced:
@@ -178,21 +178,52 @@ def parse_price(value):
         return None
 
 
+LANG_WORDS = {"english": "Inglés", "ingles": "Inglés", "spanish": "Español", "espanol": "Español",
+              "castellano": "Español", "japanese": "Japonés", "japones": "Japonés", "korean": "Coreano",
+              "coreano": "Coreano", "chinese": "Chino", "chino": "Chino", "french": "Francés", "frances": "Francés",
+              "italian": "Italiano", "italiano": "Italiano", "german": "Alemán", "aleman": "Alemán",
+              "portuguese": "Portugués", "portugues": "Portugués"}
+
+
+def variant_language(variant, option_names):
+    """Language word of a Shopify variant if one of its options is a language, else None."""
+    for i, name in enumerate(option_names, start=1):
+        value = strip_accents(variant.get(f"option{i}") or "")
+        if "lang" in strip_accents(name) or "idioma" in strip_accents(name) or value in LANG_WORDS:
+            for word, label in LANG_WORDS.items():
+                if word in value:
+                    return label
+    return None
+
+
 def parse_shopify(payload, base_url):
-    """Parse a Shopify /products.json page."""
+    """Parse a Shopify /products.json page. Language variants become separate offers."""
     out = []
     for p in payload.get("products", []):
         variants = p.get("variants") or []
         if not variants:
             continue
-        v = min(variants, key=lambda x: parse_price(x.get("price")) or 1e9)
-        price = parse_price(v.get("price"))
-        if price is None:
-            continue
+        names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
+        by_lang = {}
+        for v in variants:
+            price = parse_price(v.get("price"))
+            if price is None:
+                continue
+            by_lang.setdefault(variant_language(v, names), []).append((price, v))
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
-        out.append({"title": p.get("title", ""), "price": price,
-                    "available": any(x.get("available") for x in variants),
-                    "url": f"{base_url.rstrip('/')}/products/{p.get('handle')}", "image": img})
+        tags = p.get("tags") or []
+        tags = tags if isinstance(tags, list) else str(tags).split(",")
+        sets = [t.split(":", 1)[1].strip() for t in tags if str(t).lower().startswith("set:")]
+        hint = " ".join([p.get("product_type") or ""] + [f"set{s}" for s in sets])
+        for lang, items in by_lang.items():
+            avail = [x for x in items if x[1].get("available")]
+            price, v = min(avail or items, key=lambda x: x[0])
+            title = p.get("title", "") + (f" ({lang})" if lang else "")
+            url = f"{base_url.rstrip('/')}/products/{p.get('handle')}"
+            if lang and len(by_lang) > 1:
+                url += f"?variant={v.get('id')}"
+            out.append({"title": title, "price": price, "available": bool(avail), "url": url,
+                        "image": img, "hint": hint})
     return out
 
 

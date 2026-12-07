@@ -14,7 +14,8 @@ import requests
 
 from common import CONFIG, DATA, ROOT, load_json, save_json, strip_accents
 
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 QUERY = r"""
 [out:json][timeout:180];
 area["ISO3166-1"="ES"][admin_level=2]->.es;
@@ -52,15 +53,18 @@ def address(tags):
 
 
 def fetch_osm():
-    for url in OVERPASS:
-        try:
-            r = requests.post(url, data={"data": QUERY}, timeout=240,
-                              headers={"User-Agent": CONFIG["user_agent"]})
-            if r.status_code == 200:
-                return r.json().get("elements", [])
-            print("overpass", url, r.status_code)
-        except requests.RequestException as exc:
-            print("overpass", url, exc)
+    headers = {"User-Agent": f"RadarTCG/0.1 (+https://github.com/{CONFIG['owner']}/{CONFIG['repo']})",
+               "Accept": "application/json, */*", "Referer": f"https://{CONFIG['owner']}.github.io/{CONFIG['repo']}/"}
+    for attempt in range(2):
+        for url in OVERPASS:
+            try:
+                r = requests.post(url, data={"data": QUERY}, timeout=240, headers=headers)
+                if r.status_code == 200 and r.text.lstrip().startswith("{"):
+                    return r.json().get("elements", [])
+                print("overpass", url, r.status_code, r.text[:120].replace("\n", " "))
+            except requests.RequestException as exc:
+                print("overpass", url, exc)
+        time.sleep(30)
     return None
 
 

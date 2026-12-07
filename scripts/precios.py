@@ -147,7 +147,7 @@ def main():
         status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], **st}
         print(store["id"], st, flush=True)
         for i in items:
-            offers.append({**i, "store": store["id"], "type": product_type(i["title"]),
+            offers.append({**i, "store": store["id"], "type": product_type(f"{i['title']} {i.get('hint', '')}"),
                            "lang": language(i["title"])})
 
     overrides = load_json(DATA / "agrupar.json", {})

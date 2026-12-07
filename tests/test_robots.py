@@ -47,7 +47,16 @@ def test_shopify_and_woo():
                           "variants": [{"price": "54.95", "available": False}, {"price": "52.00", "available": True}]}]}
     items = parse_shopify(shop, "https://tienda.es/")
     assert items == [{"title": "Pokémon ETB Español", "price": 52.0, "available": True,
-                      "url": "https://tienda.es/products/etb-es", "image": "i.jpg"}]
+                      "url": "https://tienda.es/products/etb-es", "image": "i.jpg", "hint": ""}]
+    multi = {"products": [{"title": "Pokémon TCG: Crown Zenith Booster Pack", "handle": "cz", "product_type": "Booster Pack",
+                           "tags": ["Pokemon", "set:SWSH12.5"], "options": [{"name": "Language"}],
+                           "variants": [{"id": 1, "option1": "English", "price": "6.00", "available": True},
+                                        {"id": 2, "option1": "Spanish", "price": "5.50", "available": False}]}]}
+    items = parse_shopify(multi, "https://u.es")
+    assert {i["title"] for i in items} == {"Pokémon TCG: Crown Zenith Booster Pack (Inglés)", "Pokémon TCG: Crown Zenith Booster Pack (Español)"}
+    es = [i for i in items if "Español" in i["title"]][0]
+    assert language(es["title"]) == "es" and not es["available"] and es["url"].endswith("variant=2")
+    assert "setswsh12.5" in es["hint"].lower()
     woo = [{"name": "Pok&eacute;mon Blister", "prices": {"price": "1495", "currency_minor_unit": 2},
             "is_in_stock": True, "permalink": "https://w.es/p", "images": []}]
     assert parse_woocommerce(woo)[0]["title"] == "Pokémon Blister"
