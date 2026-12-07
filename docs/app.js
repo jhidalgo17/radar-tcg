@@ -84,6 +84,10 @@ document.addEventListener("error", (e) => {
   const im = e.target;
   if (im.tagName !== "IMG") return;
   if (im.classList.contains("fl")) { im.replaceWith(Object.assign(document.createElement("b"), { className: "flt", textContent: im.dataset.alt })); return; }
+  if (im.dataset.code) { // set logo: try the other language's logo, then show the set code
+    if (im.dataset.fb && !im.dataset.failed) { im.dataset.failed = 1; im.src = im.dataset.fb; return; }
+    im.replaceWith(Object.assign(document.createElement("span"), { className: "code", textContent: im.dataset.code })); return;
+  }
   if (!im.dataset.icon) { im.style.visibility = "hidden"; return; } // favicons and small logos: just hide
   if (im.dataset.fb && !im.dataset.failed) { im.dataset.failed = 1; im.className = "logo"; im.src = im.dataset.fb; return; }
   im.replaceWith(Object.assign(document.createElement("span"), { className: "fallback", textContent: im.dataset.icon }));
@@ -264,7 +268,7 @@ function renderSetGrid() {
     <div class="sets">${se.sets.sort((a, b) => (b.order || 0) - (a.order || 0)).map((s) => {
       const logo = setLogo(s, lang);
       return `<button class="setcard ${prefs.set === s.id ? "on" : ""}" data-set="${esc(s.id)}">
-        <span class="lg">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy">` : `<span class="code">${esc(s.id)}</span>`}</span>
+        <span class="lg">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-code="${esc(s.id)}" data-fb="${esc([s.logo_es, s.logo_en].find((u) => u && u !== logo) || "")}">` : `<span class="code">${esc(s.id)}</span>`}</span>
         <span>${esc(setName(s, lang))}</span><span class="n">${counts[s.id]} producto${counts[s.id] === 1 ? "" : "s"}</span></button>`;
     }).join("")}</div>`).join("");
   $("#setGrid").innerHTML = `<button class="setcard ${!prefs.set ? "on" : ""}" data-set="" style="width:100%;margin-top:6px">✨ Todas las colecciones</button>` +
