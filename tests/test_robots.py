@@ -306,7 +306,7 @@ def test_premium_collections_group_by_pokemon_and_variant():
         o("a", "30 Aniversario Ultra Premium Espeon *DAÑADA* [Español]", 379.9),
         o("d", "Mega Charizard X ex Ultra Premium Collection (ES)", 199.0, None),
         o("e", "Ultra Premium Collection Mega Charizard X Fuegos Fantasmales", 210.0, None),
-        o("f", "Colección Ultra Premium Mega Charizard X Español Latino", 249.0, None),
+        dict(o("f", "Colección Ultra Premium Mega Charizard X Español Latino", 249.0, None), lang="lat"),
     ])
     sizes = sorted((g["stores"], g["name"][:25]) for g in groups)
     assert [s for s, _ in sizes].count(3) == 1  # the three Espeon offers
