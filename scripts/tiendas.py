@@ -22,7 +22,9 @@ QUERIES = [
     'nwr["shop"~"^(games|hobby|anime|collector|comic|trade_cards|video_games)$"](area.es);',
     # general shops whose name points to cards, comics or manga
     'nwr["shop"~"^(toys|books|gift|variety_store|second_hand|stationery|kiosk|electronics)$"]'
-    '["name"~"tcg|pok[eé]mon|cartas|cards?|magic|juegos de mesa|frikis?|otaku|c[oó]mics?|manga|norma",i](area.es);',
+    '["name"~"tcg|pok[eé]mon|cartas|cards?|magic|juegos|jocs|games?|geek|frikis?|freak|otaku|c[oó]mics?|manga|norma|dados",i](area.es);',
+    # any kind of shop whose name is clearly about cards, geek culture or board games
+    'nwr["shop"]["name"~"geek|tcg|pok[eé]mon|frikis?|freak|otaku|jocs de taula|juegos de mesa|cartas coleccionables",i](area.es);',
     # chains known to sell Pokémon TCG
     'nwr["brand"~"^(GAME|Fnac|El Corte Ingl[eé]s|Toys R Us|Juguettos|Abacus|Norma C[oó]mics)$",i](area.es);'
     'nwr["shop"="hypermarket"]["name"~"^Carrefour",i](area.es);',
@@ -30,7 +32,7 @@ QUERIES = [
 QUERY = HEAD + "(" + "".join(QUERIES) + ");out center tags;"  # kept for reference/tests
 CHAINS = re.compile(r"^(game|fnac|el corte ingles|toys ?r ?us|juguettos|abacus|carrefour|norma comics)$")
 SPECIALISED_SHOPS = {"games", "hobby", "anime", "collector", "comic", "trade_cards"}
-TCG_NAME = re.compile(r"tcg|pokemon|cartas|card|magic|juegos de mesa|friki|otaku|manga|comic")
+TCG_NAME = re.compile(r"tcg|pokemon|cartas|card|magic|juegos de mesa|jocs de taula|friki|freak|geek|otaku|manga|comic")
 
 
 NOT_TCG = re.compile(r"filatel|numism|monedas|sellos|antiguedades|antiques|militar|modelismo ferroviario|tren(es)? |patos|duck")

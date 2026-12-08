@@ -228,10 +228,21 @@ def test_map_without_location_permission(site, browser):
     page.click("#locate")
     page.wait_for_function("document.querySelector('#mapMeta').textContent.includes('No he podido')", timeout=12000)
     page.click("[data-f=cp]")
-    assert "Aún no hay tiendas con torneos" in page.locator("#storeList").inner_text()
+    text = page.locator("#storeList").inner_text()
+    assert "Las más cercanas" in text and "Tienda Lejana" in text  # nothing in range: nearest stores instead of a dead end
     page.select_option("#radius", "100")
     assert page.locator(".card.store h3").all_inner_texts() == ["Tienda Lejana"]
     assert not dialogs, dialogs
+    assert not page.errors, page.errors
+
+
+def test_map_imprecise_location_warns(site, browser):
+    """Desktop browser without GPS: location from the IP, a few km off. The user is told to type a place."""
+    page = new_page(browser, site, geo=True)
+    page.wait_for_selector(".tile")
+    page.click("[data-tab=mapa]")
+    page.evaluate("setHere({lat: 41.39, lon: 2.18, label: 'tu ubicación', acc: 8000})")
+    assert "aproximada" in page.locator("#mapMeta").inner_text()
     assert not page.errors, page.errors
 
 

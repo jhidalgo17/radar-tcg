@@ -450,6 +450,7 @@ function renderStores() {
   if (layer) {
     layer.clearLayers();
     L.circle([here.lat, here.lon], { radius: radius * 1000, color: "#888", weight: 1, fillOpacity: 0.04 }).addTo(layer);
+    if (here.acc > 300) L.circle([here.lat, here.lon], { radius: here.acc, color: "#2d6cdf", weight: 1, dashArray: "4 4", fillOpacity: 0.06 }).addTo(layer);
     L.circleMarker([here.lat, here.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#111", fillOpacity: 1 }).addTo(layer).bindPopup(esc(here.label || "Tú"));
     list.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: s.torneos && Object.keys(s.torneos).length ? 10 : 7, color: "#fff", weight: 2, fillColor: COLORS[s.categoria] || "#888", fillOpacity: 1 })
       .addTo(layer).bindPopup(`<b>${esc(s.nombre)}</b><br>${esc(CAT_LABEL[s.categoria])}<br>${s.d.toFixed(1)} km<br><a href="${gmaps(s)}" target="_blank" rel="noopener">Cómo llegar</a>`));
@@ -459,6 +460,18 @@ function renderStores() {
   $("#mapMeta").textContent = total
     ? `${list.length} tienda${list.length === 1 ? "" : "s"} a menos de ${radius} km de ${here.label || "tu posición"}`
     : "Todavía no hay tiendas: el robot del mapa las rellenará en su primera pasada.";
+  if (here.acc > 1500) {
+    $("#mapMeta").innerHTML = `⚠️ Tu navegador solo da una ubicación aproximada (±${(here.acc / 1000).toFixed(0)} km): en ordenadores sin GPS sale de la conexión a internet y puede marcar otro municipio. <b>Escribe tu barrio o ciudad</b> arriba para afinar. · ${list.length} tiendas a menos de ${radius} km`;
+  }
+  if (!list.length && total) {
+    const near = DATA.tiendas.tiendas.map((s) => ({ ...s, d: km(here, s) })).filter(storeMatches).sort((a, b) => a.d - b.d).slice(0, 5);
+    if (near.length) {
+      $("#storeList").innerHTML = `<p class="muted small">No hay ninguna a menos de ${radius} km. Las más cercanas:</p>` + near.map(storeCard).join("");
+      if (layer) near.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 8, color: "#fff", weight: 2, fillColor: COLORS[s.categoria] || "#888", fillOpacity: 1 }).addTo(layer).bindPopup(`<b>${esc(s.nombre)}</b><br>${s.d.toFixed(1)} km`));
+      if (map) map.fitBounds([[here.lat, here.lon], ...near.map((s) => [s.lat, s.lon])], { padding: [30, 30] });
+      return;
+    }
+  }
   $("#storeList").innerHTML = list.slice(0, 60).map(storeCard).join("") ||
     (total ? `<div class="empty"><div class="big">🗺️</div>${tournFilter ? "Aún no hay tiendas con torneos verificados en esta zona. Si conoces una, <a href=\"" + storeIssue(null) + "\" target=\"_blank\" rel=\"noopener\">añádela</a> y amplía el radio." : "No hay tiendas con estos filtros. Prueba a ampliar el radio."}</div>` : "");
 }
@@ -490,9 +503,13 @@ $("#locate").addEventListener("click", () => {
   if (!navigator.geolocation) { $("#mapMeta").textContent = "Tu navegador no permite la ubicación: escribe un sitio en el buscador."; return; }
   btn.textContent = "Buscando…"; btn.disabled = true;
   navigator.geolocation.getCurrentPosition(
-    (p) => { btn.textContent = "📍 Usar mi ubicación"; btn.disabled = false; setHere({ lat: p.coords.latitude, lon: p.coords.longitude, label: "tu ubicación" }); },
+    (p) => {
+      btn.textContent = "📍 Usar mi ubicación"; btn.disabled = false;
+      const acc = Math.round(p.coords.accuracy || 0);
+      setHere({ lat: p.coords.latitude, lon: p.coords.longitude, label: "tu ubicación", acc });
+    },
     () => { btn.textContent = "📍 Usar mi ubicación"; btn.disabled = false; $("#mapMeta").textContent = "No he podido obtener tu ubicación (permiso denegado o sin señal). Escribe un sitio en el buscador."; },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 });
 $("#placeForm").addEventListener("submit", async (e) => {
   e.preventDefault(); const q = $("#place").value.trim(); if (!q) return;

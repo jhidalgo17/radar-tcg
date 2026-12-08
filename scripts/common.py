@@ -108,8 +108,36 @@ STOP = set(
     "caja entrenador elite trainer box etb sobre sobres booster pack bundle blister lata tin mazo deck coleccion "
     "collection premium ultra super display version edicion idioma espanol castellano spanish ingles english "
     "japones japonesa japanese jp jap en es eng esp ita fr de pt nuevo sellado precintado oferta preventa reserva "
-    "pre order preorder unidad unidades x1 1 2 3 a para of new sealed".split()
+    "pre order preorder unidad unidades x1 1 2 3 a para of new sealed aniversario celebracion celebraciones "
+    "celebration 30th 30 especial boxes dia noche ed".split()
 )
+
+# Pokémon names (EN + ES): two premium collections of different Pokémon are never the same product
+_POKE_FILE = Path(__file__).with_name("pokemon.json")
+POKEMON = set(json.loads(_POKE_FILE.read_text(encoding="utf-8"))) if _POKE_FILE.exists() else set()
+POKEMON -= {"mega", "elite", "box"}
+
+
+def pokemon_in(title):
+    text = " " + re.sub(r"[^a-z0-9]+", " ", strip_accents(html.unescape(title or ""))) + " "
+    found = {n for n in POKEMON if f" {n} " in text}
+    return frozenset(n for n in found if not any(n != m and f" {n} " in f" {m} " for m in found))
+
+
+# Words that make two otherwise identical titles different products
+VARIANTS = {
+    "danado": r"\bdanad[oa]s?\b|\bdamaged\b|\bgolpe|\btara\b|\bdesprecintad",
+    "latino": r"\blatino\b|\blatam\b|\bmexic",
+    "mega": r"\bmega\b",
+    "ultra": r"\bultra",
+    "super": r"\bsuper[ -]?premium",
+    "kids": r"\bkids\b|\bnino",
+}
+
+
+def variants(title):
+    t = strip_accents(html.unescape(title or ""))
+    return frozenset(k for k, rx in VARIANTS.items() if re.search(rx, t))
 
 
 def tokens(title, hint=""):
@@ -137,9 +165,10 @@ def group_offers(offers, threshold=None, overrides=None):
     threshold = CONFIG["group_threshold"] if threshold is None else threshold
     overrides = overrides or {}
     groups = []
-    for offer in sorted(offers, key=lambda o: o["title"]):
+    for offer in sorted((o for o in offers if (o.get("price") or 0) > 0), key=lambda o: o["title"]):
         forced = overrides.get(offer["url"])
         tok = tokens(offer["title"], offer.get("hint", ""))
+        poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         best, best_score = None, 0.0
         for g in groups:
             if forced:
@@ -151,6 +180,12 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
                 continue
+            if g["var"] != var:
+                continue  # damaged, Latin American, Mega, Ultra vs Super Premium…
+            if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
+                continue  # Espeon and Umbreon collections are different products
+            if any(o["store"] == offer["store"] and o["title"] != offer["title"] for o in g["offers"]):
+                continue  # one store listing two titles: they are variants, not the same product
             prices = sorted(o["price"] for o in g["offers"])
             mid = prices[len(prices) // 2]
             if mid and not (mid / 2.2 <= offer["price"] <= mid * 2.2):
@@ -158,6 +193,11 @@ def group_offers(offers, threshold=None, overrides=None):
             score = similarity(tok, g["tokens"])
             if offer["type"] in SET_UNIQUE_TYPES and g.get("set") and g["set"] == offer.get("set"):
                 score = max(score, 0.99)  # one ETB / booster box / bundle / pack per set and language
+            elif poke and g["poke"] == poke:
+                if g.get("set") and g["set"] == offer.get("set"):
+                    score = max(score, 0.9)  # same set, same Pokémon, same variant: same collection
+                elif offer["type"] == "upc":
+                    score = max(score, 0.6)  # one Ultra Premium Collection per Pokémon and variant
             if score > best_score:
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
@@ -166,7 +206,8 @@ def group_offers(offers, threshold=None, overrides=None):
             continue
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
-                       "offers": [offer], "forced": bool(forced), "set": offer.get("set")})
+                       "offers": [offer], "forced": bool(forced), "set": offer.get("set"),
+                       "poke": poke, "var": var})
     out = []
     for g in groups:
         offs = sorted(g["offers"], key=lambda o: (not o["available"], o["price"]))
@@ -369,6 +410,8 @@ class SetIndex:
                 return s
         text = " " + re.sub(r"[^a-z0-9]+", " ", strip_accents(html.unescape(title or ""))) + " "
         hits = [(norm, s) for norm, s in self.names if f" {norm} " in text]
+        if re.search(r" 30 ?(th|o|aniversario)? | 30 aniversario ", text) and "30th" in self.by_id:
+            hits = [h for h in hits if h[1]["id"] != "cel25"] or [("30th", self.by_id["30th"])]
         if not hits:
             return None
         # "Megaevolución Dominio Delta": the series' first set shares the series name, so prefer the other hit

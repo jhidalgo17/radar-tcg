@@ -6,8 +6,21 @@
     "web": "https://gameria.es",
     "categoria": "especializada",
     "vende_tcg": true,
-    "torneos": {"tcg": true},
+    "torneos": {
+      "tcg": true
+    },
     "cp": null,
     "fuente_info": "Torneo de JCC Pokémon de Gameria publicado en play.limitlesstcg.com (dirección en la ficha). Pendiente confirmar si organiza League Challenges/Cups con CP."
+  },
+  {
+    "nombre": "Star Geek",
+    "ciudad": "Vilanova i la Geltrú",
+    "direccion": "Carrer de la Mercè, 12, 08800 Vilanova i la Geltrú",
+    "web": "https://www.stargeek.es",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Tienda física con web stargeek.es (dirección publicada en su ficha de empresa)."
   }
 ]

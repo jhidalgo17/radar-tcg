@@ -291,3 +291,24 @@ def test_fingerprint():
     assert fingerprint('<link href="/wp-content/themes/x.css">') == "woocommerce"
     assert fingerprint('<script src="https://static.wixstatic.com/x.js">') == "wix"
     assert fingerprint("<html>hola</html>") == "desconocida"
+
+
+def test_premium_collections_group_by_pokemon_and_variant():
+    from common import group_offers
+    def o(store, title, price, set_id="30th"):
+        return {"store": store, "title": title, "price": price, "available": True, "url": f"https://{store}/{title}",
+                "type": "upc", "lang": "es", "set": set_id}
+    groups = group_offers([
+        o("a", "30 Aniversario Ultra Premium Espeon [Español]", 399.9),
+        o("b", "Celebración 30.º Aniversario: Espeon ex Ultra-Premium Collection | Español", 349.99),
+        o("c", "Ultra Premium Espeon Celebraciones 30 Aniversario (Español)", 380.0),
+        o("b", "Celebración 30.º Aniversario: Umbreon ex Ultra-Premium Collection | Español", 349.99),
+        o("a", "30 Aniversario Ultra Premium Espeon *DAÑADA* [Español]", 379.9),
+        o("d", "Mega Charizard X ex Ultra Premium Collection (ES)", 199.0, None),
+        o("e", "Ultra Premium Collection Mega Charizard X Fuegos Fantasmales", 210.0, None),
+        o("f", "Colección Ultra Premium Mega Charizard X Español Latino", 249.0, None),
+    ])
+    sizes = sorted((g["stores"], g["name"][:25]) for g in groups)
+    assert [s for s, _ in sizes].count(3) == 1  # the three Espeon offers
+    assert [s for s, _ in sizes].count(2) == 1  # the two Mega Charizard X offers (not the Latin American one)
+    assert len(groups) == 5

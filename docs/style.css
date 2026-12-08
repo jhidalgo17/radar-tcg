@@ -152,3 +152,6 @@ footer { text-align: center; padding: 24px 14px 40px; }
 .flag .fl { width: 26px; height: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .flt { font-size: 10px; background: #fff; color: #111; border-radius: 3px; padding: 1px 3px; }
 .chip .fl { margin-right: 2px; }
+
+.placeform { display: flex; gap: 6px; }
+.placeform input { flex: 1; min-width: 0; }
