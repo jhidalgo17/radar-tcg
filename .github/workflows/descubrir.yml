@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 2 * * 0"   # domingos
   workflow_dispatch:
+    inputs:
+      dominios:
+        description: "Solo estos dominios (separados por espacios); vacío = todos"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -23,7 +28,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python scripts/descubrir.py
+      - run: python scripts/descubrir.py ${{ inputs.dominios }}
       - name: Guardar
         run: |
           git config user.name "radar-tcg-bot"

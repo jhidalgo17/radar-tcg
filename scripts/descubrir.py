@@ -67,15 +67,20 @@ def probe_custom(s, base):
     """Readers for shops outside the standard platforms. Returns (extra config, info) or (None, None)."""
     from precios import MAGENTO_QUERY, parse_magento, parse_woo_html
     from common import parse_jsonld
-    path = "/?s=pokemon&post_type=product"
-    if allowed(base, path):
+    woo_paths = [("/?s=pokemon&post_type=product", "/page/{page}/?s={q}&post_type=product")] + [
+        (f"/{cat}/{slug}/", f"/{cat}/{slug}/page/{{page}}/")
+        for cat in ("categoria-producto", "product-category", "categoria")
+        for slug in ("pokemon", "pokemon-tcg", "cartas-pokemon", "tcg/pokemon")]
+    for path, tpl in woo_paths:
+        if not allowed(base, path):
+            continue
         r = s.get(base + path, timeout=TIMEOUT)
-        if r.status_code == 200:
-            items = [i for i in parse_woo_html(r.text) if is_pokemon_tcg(i["title"], True)]
-            if len(items) >= MIN_PRODUCTS:
-                return ({"lector": "woo_html", "pokemon_only": True,
-                         "search": base + "/page/{page}/?s={q}&post_type=product"},
-                        {"metodo": "woo_html", "productos": len(items)})
+        if r.status_code != 200:
+            continue
+        items = [i for i in parse_woo_html(r.text) if is_pokemon_tcg(i["title"], True)]
+        if len(items) >= MIN_PRODUCTS:
+            return ({"lector": "woo_html", "pokemon_only": True, "search": base + tpl},
+                    {"metodo": "woo_html", "productos": len(items)})
     r = s.post(f"{base}/graphql", json={"query": MAGENTO_QUERY % ("pokemon", 1)}, timeout=TIMEOUT)
     if r.status_code == 200 and "json" in r.headers.get("content-type", ""):
         try:

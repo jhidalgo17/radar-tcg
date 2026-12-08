@@ -218,10 +218,12 @@ def awin_stores():
 def parse_woo_html(page):
     """WooCommerce product grid (search or category page) when the Store API is switched off."""
     out = []
-    for m in re.finditer(r'<li[^>]+class="([^"]*\bproduct\b[^"]*)"[^>]*>', page):
-        cls = m.group(1)
+    for m in re.finditer(r'<(li|div)[^>]+class="([^"]*\b(?:product|type-product)\b[^"]*)"[^>]*>', page):
+        cls = m.group(2)
+        if m.group(1) == "div" and "type-product" not in cls:
+            continue
         block = page[m.end():m.end() + 6000]
-        block = block.split("</li>")[0]
+        block = block.split("</li>")[0] if m.group(1) == "li" else block
         link = re.search(r'<a[^>]+href="([^"]+)"[^>]*class="[^"]*(?:woocommerce-LoopProduct-link|woocommerce-loop-product__link)', block) \
             or re.search(r'<a[^>]+href="([^"]+)"', block)
         title = re.search(r'class="[^"]*(?:woocommerce-loop-product__title|product-title|product_title)[^"]*"[^>]*>(.*?)</', block, re.S) \
