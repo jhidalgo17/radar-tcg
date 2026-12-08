@@ -1,0 +1,28 @@
+name: Imágenes del README
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "33 4 * * 1"
+permissions:
+  contents: write
+jobs:
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get install -y -q fonts-inter >/dev/null || true
+          pip install -q pillow playwright
+          python -m playwright install --with-deps chromium >/dev/null
+      - run: python scripts/readme_imagenes.py
+      - run: |
+          git config user.name "radar-tcg-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet && exit 0
+          git commit -m "Imágenes del README"
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && break; sleep 5; done

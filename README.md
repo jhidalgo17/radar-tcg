@@ -1,69 +1,169 @@
-# 🃏 Radar TCG
+<p align="center"><img src="assets/banner.png" alt="Radar TCG: precios de Pokémon TCG en España, con avisos al instante" width="100%"></p>
 
-Comparador gratuito de precios de **producto sellado de Pokémon TCG** en tiendas de España (o que envían a España), con **avisos al instante en Discord/Telegram** y **mapa de tiendas y torneos**.
+<p align="center">
+  <a href="https://jhidalgo17.github.io/radar-tcg/"><img alt="Abrir la web" src="https://img.shields.io/badge/Abrir%20la%20web-e3350d?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://github.com/jhidalgo17/radar-tcg/actions/workflows/datos.yml"><img alt="Robot de precios" src="https://github.com/jhidalgo17/radar-tcg/actions/workflows/datos.yml/badge.svg" height="28"></a>
+  <a href="https://github.com/jhidalgo17/radar-tcg/actions/workflows/pruebas.yml"><img alt="Pruebas" src="https://github.com/jhidalgo17/radar-tcg/actions/workflows/pruebas.yml/badge.svg" height="28"></a>
+  <img alt="Gratis" src="https://img.shields.io/badge/coste-0%20%E2%82%AC-1f8a4c?style=for-the-badge">
+</p>
 
-**👉 Web: https://jhidalgo17.github.io/radar-tcg/**. Se puede instalar como app: en Android, Chrome → ⋮ → Instalar aplicación; en iPhone, Safari → Compartir → Añadir a pantalla de inicio.
+<p align="center">
+  <a href="https://jhidalgo17.github.io/radar-tcg/"><b>Abrir la web</b></a> ·
+  <a href="#-instálala-en-el-móvil">Instalar en el móvil</a> ·
+  <a href="#-avisos-en-discord-y-telegram">Recibir avisos</a> ·
+  <a href="https://github.com/jhidalgo17/radar-tcg/issues/new">Proponer una tienda o avisar de un fallo</a>
+</p>
 
-| Tiendas leídas | Ofertas | Productos | En varias tiendas | Tiendas en el mapa | Revisión |
-|:-:|:-:|:-:|:-:|:-:|:-:|
-| ~100 | ~14.000 | ~8.500 | ~1.400 | ~680 | cada 10 min |
+**Radar TCG** compara los precios del **producto sellado de Pokémon TCG** (ETB, cajas de sobres, blísters, latas, colecciones…) en **más de 90 tiendas de España o que envían a España**. Junta el mismo producto de todas ellas, te enseña dónde está más barato con stock y te **avisa en cuanto algo sale, se repone o baja de precio**.
 
-*Cifras de diciembre de 2026; las del momento aparecen en la propia web.*
+Es gratis, sin cuentas ni anuncios, funciona en el móvil y se actualiza sola cada 10 minutos.
+
+<table>
+<tr>
+<td align="center"><h3>🏪 +90</h3>tiendas leídas</td>
+<td align="center"><h3>📦 ~8.500</h3>productos</td>
+<td align="center"><h3>🔗 ~1.400</h3>en varias tiendas</td>
+<td align="center"><h3>📍 ~680</h3>tiendas en el mapa</td>
+<td align="center"><h3>⏱️ 10 min</h3>entre revisiones</td>
+</tr>
+</table>
+
+> [!NOTE]
+> Proyecto de fans, sin ánimo de lucro y sin relación con The Pokémon Company, Nintendo ni las tiendas enlazadas. Los precios son los que publica cada tienda; confírmalos siempre antes de comprar.
+
+---
 
 ## ✨ Qué hace
 
-- **💶 Precios comparados**: junta el mismo producto de todas las tiendas y destaca el más barato con stock. Muestra el historial del precio mínimo y el porcentaje de chollo.
-- **🔎 Filtros visuales**:
-  - idioma, con banderas: español, inglés, japonés…;
-  - tipo, con iconos: ETB, caja de sobres, blíster, lata, mazo…;
-  - colección, con los logos de cada set;
-  - tienda y stock;
-  - palabras que no quieras ver.
-- **🗂️ Colecciones**: cada producto se asocia a su set y serie con [TCGdex](https://tcgdex.dev), con nombres en español, inglés y japonés.
-- **🆕 Novedades**: productos nuevos, reposiciones y bajadas de precio detectadas por el robot.
-- **🔔 Alertas**:
-  - el **canal general** (Discord, Telegram o ntfy) avisa de todo lo nuevo;
-  - las **alertas personales** avisan cuando un producto baja de un precio o vuelve a tener stock.
-- **🗺️ Mapa**:
-  - tiendas cerca de ti o del sitio que escribas;
-  - filtros de tienda especializada, cadena con TCG, torneos TCG / VGC / GO y Championship Points;
-  - botón «Cómo llegar».
-- **🌍 Envío**: solo entran tiendas de España o que envían a España. En cada producto se indica si viene de la UE o si puede pagar aduana.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## ⚙️ Cómo funciona (todo gratis, nada depende de un PC)
+### 💶 Compara precios de un vistazo
+Cada producto aparece **una sola vez** con todas las tiendas que lo venden. Ves el precio más barato con stock, en cuántas tiendas está y etiquetas como **Nuevo**, **Repuesto** o **−20 %** cuando está por debajo de su precio habitual.
 
+Filtra con un toque por **idioma** 🇪🇸 🇬🇧 🇯🇵, **tipo** (ETB, caja de sobres, blíster, lata, mazo…), **tienda**, **solo con stock** o **solo chollos**, y ordena por precio, novedades o tiendas.
+
+</td>
+<td width="50%"><img src="assets/explorar.webp" alt="Explorar productos" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/detalle.webp" alt="Detalle de un producto" width="100%"></td>
+<td width="50%" valign="top">
+
+### 🔍 Todas las tiendas de un producto
+Abre un producto y verás **todas las ofertas ordenadas por precio**, con stock, enlace directo y un aviso si la tienda está **fuera de la UE** y puede haber aduana. Incluye el **historial del precio mínimo**, así sabes si es buen momento para comprar.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🗂️ Busca por colección
+Un selector visual con los **logos de cada set**, agrupados por serie, con sus nombres en español, inglés y japonés (datos de [TCGdex](https://tcgdex.dev)). Elige *Llamas Obsidianas*, *Caos Creciente* o el último set japonés y verás solo su producto.
+
+</td>
+<td width="50%"><img src="assets/colecciones.webp" alt="Selector de colecciones" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/novedades.webp" alt="Novedades" width="100%"></td>
+<td width="50%" valign="top">
+
+### ⚡ Novedades al momento
+Todo lo que el robot detecta en cada pasada: **productos nuevos**, **reposiciones** y **bajadas de precio**, con la hora y la tienda. Es la forma rápida de pillar una preventa o una reposición antes de que se agote.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔔 Tus alertas
+Pulsa la campana de un producto y elige **«avísame si baja de X €»** o **«avísame si vuelve a haber stock»**. Las alertas se guardan en tu navegador y el robot también puede avisarte al móvil.
+
+</td>
+<td width="50%"><img src="assets/alertas.webp" alt="Alertas" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/mapa.webp" alt="Mapa de tiendas" width="100%"></td>
+<td width="50%" valign="top">
+
+### 📍 Tiendas y torneos cerca de ti
+Un mapa con las **tiendas de TCG** cerca de tu ubicación o del sitio que escribas, con filtros:
+
+- 🃏 tiendas especializadas;
+- 🏬 cadenas que venden TCG;
+- 🏆 torneos de **TCG**, **VGC** y **Pokémon GO**;
+- ⭐ tiendas que dan **Championship Points**.
+
+Botón **«Cómo llegar»** con Google Maps.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 📣 Avisos en Discord y Telegram
+
+<table>
+<tr>
+<td width="55%" valign="top">
+
+Cada 10 minutos el robot envía a tu canal las **novedades**, **reposiciones** y **bajadas de al menos un 5 %**. Cada aviso lleva la foto, el idioma, el precio, la tienda, la colección y un enlace directo para comprar.
+
+- 💬 **Discord**: webhook de un canal.
+- ✈️ **Telegram**: bot propio.
+- 📱 **ntfy**: notificaciones en el móvil sin cuenta.
+
+Los avisos se pueden filtrar por idioma, bajada mínima y palabras que no quieras ver (por ejemplo, cartas graduadas PSA/CGC).
+
+</td>
+<td width="45%"><img src="assets/discord.webp" alt="Aviso de Radar TCG en Discord" width="100%"></td>
+</tr>
+</table>
+
+---
+
+## 📲 Instálala en el móvil
+
+Funciona como una app, sin tienda de aplicaciones:
+
+| Android (Chrome) | iPhone (Safari) |
+|---|---|
+| ⋮ → **Instalar aplicación** | Compartir ⬆️ → **Añadir a pantalla de inicio** |
+
+---
+
+## ⚙️ Cómo funciona
+
+Todo es gratis y nada depende de un ordenador encendido:
+
+```mermaid
+flowchart LR
+    A["⏰ cron-job.org<br/>cada 10 min"] --> B["🤖 GitHub Actions"]
+    B --> C["🏪 +90 tiendas<br/>Shopify · WooCommerce · PrestaShop<br/>Magento · VTEX · JSON-LD"]
+    C --> D["📦 docs/data/*.json"]
+    D --> E["🌐 Web en GitHub Pages"]
+    D --> F["📣 Discord · Telegram · ntfy"]
+    G["🗺️ OpenStreetMap"] --> D
+    H["🗂️ TCGdex"] --> D
 ```
-cron-job.org ──(cada 10 min)──▶ GitHub Actions ──▶ lee las tiendas ──▶ docs/data/*.json ──▶ GitHub Pages (web)
-                                                        └──▶ cambios ──▶ Discord / Telegram / ntfy
-```
 
-| Script | Cuándo | Qué hace |
+| Robot | Cuándo | Qué hace |
 |---|---|---|
-| `scripts/precios.py` | cada 10 min | Lee todas las tiendas en paralelo y escribe `precios.json`, `historial.json` y `cambios.json` |
-| `scripts/alertas.py` | tras los precios | Envía el canal general y las alertas personales |
-| `scripts/descubrir.py` | domingos | Prueba las ~230 tiendas candidatas: plataforma, si venden Pokémon y si envían a España |
-| `scripts/sets.py` | lunes | Sets y series de TCGdex |
-| `scripts/tiendas.py` | lunes | Tiendas del mapa (OpenStreetMap + `tiendas_extra.json`, con torneos y CP verificados a mano) |
+| 💶 `precios.py` | cada 10 min | Lee todas las tiendas en paralelo, agrupa el mismo producto y detecta cambios |
+| 📣 `alertas.py` | tras los precios | Envía el canal general y las alertas personales |
+| 🔭 `descubrir.py` | domingos | Prueba unas 230 tiendas candidatas: plataforma, si venden Pokémon y si envían a España |
+| 🗂️ `sets.py` | lunes | Sets y series de TCGdex en español, inglés y japonés |
+| 🗺️ `tiendas.py` | lunes | Tiendas del mapa: OpenStreetMap más torneos y CP verificados a mano |
+| 🖼️ `readme_imagenes.py` | lunes | Rehace las capturas y el banner de esta página con datos reales |
 
-### Lectores de tiendas
+**Juego limpio:** el robot respeta el `robots.txt` de cada tienda, siempre se identifica como Radar TCG y no usa proxies ni se hace pasar por un navegador. Las tiendas que bloquean a los robots (como algunas grandes cadenas) no se fuerzan, y su estado aparece en la web.
 
-Cada tienda se lee por la vía más limpia que ofrece:
+<details>
+<summary><b>🔐 Configurar tus propios avisos</b></summary>
 
-- **Shopify**: `products.json` y colecciones; separa las variantes por idioma.
-- **WooCommerce**: Store API o, si no la tiene, búsqueda y categorías en HTML.
-- **PrestaShop**: 1.7 y 1.6.
-- **Magento 2**: GraphQL.
-- **VTEX**.
-- **JSON-LD** (schema.org).
-- **Páginas de búsqueda**.
-
-El robot respeta `robots.txt` y siempre se identifica como Radar TCG: no se hace pasar por un navegador ni usa proxies. Las cadenas grandes (El Corte Inglés, Carrefour, Fnac…) bloquean a los robots, y su estado aparece en la web.
-
-### Lanzado externo cada 10 minutos
-
-El cron propio de GitHub no es puntual, así que [cron-job.org](https://cron-job.org) llama cada 10 minutos a la API `workflow_dispatch` de `datos.yml`. Lo hace con un token *fine-grained* que solo puede lanzar Actions de este repositorio.
-
-## 🔐 Configuración
+<br>
 
 En **Settings → Secrets and variables → Actions**, crea los secretos de los canales que quieras usar:
 
@@ -71,22 +171,41 @@ En **Settings → Secrets and variables → Actions**, crea los secretos de los 
 |---|---|
 | `DISCORD_WEBHOOK` | Webhook de un canal de Discord |
 | `TELEGRAM_TOKEN` + `TELEGRAM_CHAT_ID` | Bot de Telegram |
-| `NTFY_TOPIC` | Tema de [ntfy](https://ntfy.sh) (notificaciones en el móvil) |
+| `NTFY_TOPIC` | Tema de [ntfy](https://ntfy.sh) |
 
-- **Filtros del canal general**: `scripts/config.json` → `avisos` (idiomas, bajada mínima en %, máximo de mensajes, palabras excluidas).
-- **Aviso de prueba**: Actions → Datos → Run workflow → marca «Enviar un aviso de prueba».
-- **Añadir tiendas**: añade el dominio a `scripts/candidatas.json` y lanza *Descubrir*. También puedes probar solo unos dominios con el campo «Solo estos dominios».
-- **Corregir agrupaciones**: `docs/data/agrupar.json` (`{"url de la oferta": "clave-del-grupo"}`).
+- **Filtros**: `scripts/config.json` → `avisos` (idiomas, bajada mínima, máximo de mensajes, palabras excluidas).
+- **Probar**: Actions → Datos → Run workflow → «Enviar un aviso de prueba».
+- **Cada 10 minutos exactos**: el cron de GitHub no es puntual, así que [cron-job.org](https://cron-job.org) lanza `datos.yml` por la API `workflow_dispatch`, con un token *fine-grained* que solo puede lanzar Actions de este repositorio.
 
-## 🧪 Pruebas
+</details>
+
+<details>
+<summary><b>🏪 Añadir una tienda</b></summary>
+
+<br>
+
+1. Añade su dominio a `scripts/candidatas.json`.
+2. Lanza **Actions → Descubrir tiendas** (puedes escribir solo ese dominio en «Solo estos dominios»).
+3. Si la tienda vende Pokémon y envía a España, entra sola en la siguiente pasada.
+
+Si dos ofertas del mismo producto no se juntan bien, se puede forzar en `docs/data/agrupar.json`.
+
+</details>
+
+<details>
+<summary><b>🧪 Pruebas</b></summary>
+
+<br>
 
 ```
 pip install -r requirements.txt pytest playwright && python -m playwright install chromium
 python -m pytest -q tests
 ```
 
-Hay pruebas de los lectores y de la web, con simulación de distintos tipos de usuario: coleccionista, jugador bilingüe, primera visita sin datos, mapa con y sin ubicación…
+Incluye pruebas de los lectores de tiendas y de la web simulando distintos usuarios: coleccionista, jugador bilingüe, primera visita sin datos, mapa con y sin ubicación…
+
+</details>
 
 ---
 
-Datos de tiendas © colaboradores de OpenStreetMap (ODbL). Datos de sets: TCGdex. Proyecto sin ánimo de lucro y sin relación con The Pokémon Company, Nintendo ni las tiendas enlazadas.
+<p align="center"><sub>Datos de tiendas © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) · Sets: <a href="https://tcgdex.dev">TCGdex</a> · Hecho con ❤️ en Barcelona</sub></p>
