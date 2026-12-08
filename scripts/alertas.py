@@ -90,6 +90,14 @@ def main():
         return
     precios = load_json(DATA / "precios.json", {})
     cambios = load_json(DATA / "cambios.json", {})
+    if os.environ.get("PRUEBA_AVISO") == "true":
+        notify.send_text("✅ Radar TCG conectado. Aquí llegarán productos nuevos, reposiciones y bajadas de precio.")
+        sample = next((g for g in precios.get("grupos", []) if g["lang"] == "es" and len(g["offers"]) > 1
+                       and any(o.get("available") for o in g["offers"])), None)
+        if sample:
+            offer = min((o for o in sample["offers"] if o.get("available")), key=lambda o: o["price"])
+            notify.send(event_for(sample, offer, "reposicion", precios.get("sets", {}), precios.get("tiendas", {})))
+        print("Mensaje de prueba enviado")
     limit = CONFIG.get("avisos", {}).get("max_mensajes", 25)
 
     events = feed_events(precios, cambios)

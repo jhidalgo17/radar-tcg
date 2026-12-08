@@ -12,6 +12,10 @@ on:
         description: "Actualizar también el mapa de tiendas y los sets"
         type: boolean
         default: false
+      prueba:
+        description: "Enviar un aviso de prueba a los canales"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,6 +53,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PRUEBA_AVISO: ${{ inputs.prueba }}
         run: python scripts/alertas.py
       - name: Guardar datos
         run: |
