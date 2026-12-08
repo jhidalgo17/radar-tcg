@@ -1,0 +1,18 @@
+{
+  "_nota": "Sets que TCGdex aún no tiene (preventas) y nombres alternativos que usan las tiendas (p. ej. LAT).",
+  "sets": [
+    {
+      "id": "flowing-fists",
+      "es": "Puños Fluidos",
+      "en": "Flowing Fists",
+      "serie": "me",
+      "serie_es": "Megaevolución",
+      "serie_en": "Mega Evolution",
+      "order": 9999,
+      "release": "2027-01-01"
+    }
+  ],
+  "alias": {
+    "Ascenso Heroico": "me02.5"
+  }
+}

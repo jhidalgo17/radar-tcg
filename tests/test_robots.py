@@ -312,3 +312,19 @@ def test_premium_collections_group_by_pokemon_and_variant():
     assert [s for s, _ in sizes].count(3) == 1  # the three Espeon offers
     assert [s for s, _ in sizes].count(2) == 1  # the two Mega Charizard X offers (not the Latin American one)
     assert len(groups) == 5
+
+
+def test_latin_american_spanish_is_its_own_language():
+    assert language("Pokemon Ascenso Heroico Elite Trainer Box LAT (Español)") == "lat"
+    assert language("Colección Ultra Premium Mega Charizard X Español Latino") == "lat"
+    assert language("ETB Caos Creciente (ESP)") == "es"
+
+
+def test_mega_evolution_series_name_is_not_a_mega_variant():
+    from common import group_offers
+    def o(store, title):
+        return {"store": store, "title": title, "price": 55.0, "available": True, "url": f"https://{store}/{title}",
+                "type": "etb", "lang": "es", "set": "me03"}
+    groups = group_offers([o("a", "ETB Perfect Order (Español)"), o("b", "Pokémon TCG: Mega Evolution-Perfect Order Elite Trainer Box"),
+                           o("a", "Equilibrio Perfecto ETB Preventa (Español)")])
+    assert len(groups) == 1

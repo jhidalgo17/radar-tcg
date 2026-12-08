@@ -8,12 +8,12 @@ const TYPES = [
 ];
 const TYPE = Object.fromEntries(TYPES.map(([k, i, s, l]) => [k, { icon: i, short: s, label: l }]));
 const TYPE_WORDS = { etb: "etb elite trainer box caja entrenador elite", booster_box: "booster box caja sobres display", bundle: "booster bundle", pack: "sobre booster pack", blister: "blister", tin: "lata tin", collection: "coleccion collection caja", upc: "ultra premium upc", deck: "mazo deck baraja" };
-const LANGS = [["", "🌐", "Todos"], ["es", "es", "Español"], ["en", "en", "Inglés"], ["ja", "ja", "Japonés"], ["otros", "🌏", "Otros"]];
+const LANGS = [["", "🌐", "Todos"], ["es", "es", "Español"], ["lat", "lat", "Latino"], ["en", "en", "Inglés"], ["ja", "ja", "Japonés"], ["otros", "🌏", "Otros"]];
 // Flag emojis don't render on Windows, so flags are small images (flagcdn.com, free)
-const CC = { es: "es", en: "gb", ja: "jp", ko: "kr", zh: "cn", fr: "fr", it: "it", de: "de", pt: "pt" };
+const CC = { lat: "mx", es: "es", en: "gb", ja: "jp", ko: "kr", zh: "cn", fr: "fr", it: "it", de: "de", pt: "pt" };
 const FLAG = new Proxy({}, { get: (_, l) => CC[l] ? `<img class="fl" src="https://flagcdn.com/w40/${CC[l]}.png" alt="${String(l).toUpperCase()}" title="${LANG_NAME[l] || l}" data-alt="${String(l).toUpperCase()}">` : "❔" });
-const LANG_NAME = { es: "español", en: "inglés", ja: "japonés", ko: "coreano", zh: "chino", fr: "francés", it: "italiano", de: "alemán", pt: "portugués", "?": "idioma sin indicar" };
-const MAIN_LANGS = ["es", "en", "ja"];
+const LANG_NAME = { lat: "español latino (LAT)", es: "español de España", en: "inglés", ja: "japonés", ko: "coreano", zh: "chino", fr: "francés", it: "italiano", de: "alemán", pt: "portugués", "?": "idioma sin indicar" };
+const MAIN_LANGS = ["es", "lat", "en", "ja"];
 const NEW_DAYS = 3;
 const $ = (s, el = document) => el.querySelector(s);
 const eur = (n) => n == null ? "—" : n.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
@@ -50,8 +50,8 @@ async function loadJSON(name, fallback) {
 
 /* ---------- helpers on groups ---------- */
 function setOf(g) { return g.set ? DATA.precios.sets?.[g.set] : null; }
-function setName(s, lang) { if (!s) return ""; return (lang === "es" && s.es) || s.en || s.es || s.ja || s.id; }
-function setLogo(s, lang) { if (!s) return null; return (lang === "es" && s.logo_es) || s.logo_en || s.logo_es || null; }
+function setName(s, lang) { if (!s) return ""; return ((lang === "es" || lang === "lat") && s.es) || s.en || s.es || s.ja || s.id; }
+function setLogo(s, lang) { if (!s) return null; return ((lang === "es" || lang === "lat") && s.logo_es) || s.logo_en || s.logo_es || null; }
 function storeInfo(id) { return DATA.precios.tiendas?.[id] || { nombre: id }; }
 const EU = "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split(" ");
 function originNote(id) {
@@ -237,7 +237,7 @@ function openDetail(key) {
   $("#detailBody").innerHTML = `
     <div class="sheethead"><span class="muted small">${TYPE[g.type]?.icon || ""} ${esc(TYPE[g.type]?.label || "")} · ${FLAG[g.lang] || ""} ${esc(LANG_NAME[g.lang] || "")}</span><button class="iconbtn" data-close aria-label="Cerrar">✕</button></div>
     <div class="dhead">${thumb(g, true)}<div><h3>${esc(g.name)}</h3>
-      ${s ? `<div class="setline">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<span>${esc(setName(s, g.lang))}${s.serie_es || s.serie_en ? ` · ${esc((g.lang === "es" && s.serie_es) || s.serie_en || "")}` : ""}</span></div>` : ""}
+      ${s ? `<div class="setline">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<span>${esc(setName(s, g.lang))}${s.serie_es || s.serie_en ? ` · ${esc(((g.lang === "es" || g.lang === "lat") && s.serie_es) || s.serie_en || "")}` : ""}</span></div>` : ""}
       <div class="badges" style="position:static;margin-top:8px">${badgesOf(g)}</div>
       <div style="margin-top:8px">${best ? `<b style="font-size:22px">${eur(best.price)}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}</span>` : `<b class="out">Agotado en todas</b>`}</div>
     </div></div>

@@ -54,7 +54,7 @@ def due(alert, group, state):
 
 def event_for(group, offer, kind, sets, stores, **extra):
     set_info = sets.get(group.get("set") or "", {})
-    set_name = (set_info.get("es") if group["lang"] == "es" else None) or set_info.get("en") or set_info.get("es")
+    set_name = (set_info.get("es") if group["lang"] in ("es", "lat") else None) or set_info.get("en") or set_info.get("es")
     return {"tipo": kind, "nombre": group["name"], "precio": offer["price"], "url": offer["url"],
             "imagen": offer.get("image") or set_info.get("logo_es") or set_info.get("logo_en"),
             "tienda_nombre": stores.get(offer["store"], {}).get("nombre", offer["store"]),

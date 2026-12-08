@@ -46,6 +46,7 @@ TYPE_LABELS = {
 }
 
 LANGS = [
+    ("lat", r"latino|latam|latinoamerica|\blat\b|[(\[]\s*lat\s*[)\]]|mexic"),  # Latin American Spanish: another print run
     ("ja", r"japones|japonesa|japanese|\bjp\b|\bjap\b|\bjpn\b|japon\b"),
     ("ko", r"coreano|korean|\bkr\b"),
     ("zh", r"chino|chinese|\bcn\b|s-chinese|t-chinese"),
@@ -127,8 +128,7 @@ def pokemon_in(title):
 # Words that make two otherwise identical titles different products
 VARIANTS = {
     "danado": r"\bdanad[oa]s?\b|\bdamaged\b|\bgolpe|\btara\b|\bdesprecintad",
-    "latino": r"\blatino\b|\blatam\b|\bmexic",
-    "mega": r"\bmega\b",
+    "mega": r"\bmega\b(?![ -]?evolu)",
     "ultra": r"\bultra",
     "super": r"\bsuper[ -]?premium",
     "kids": r"\bkids\b|\bnino",
@@ -180,11 +180,12 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
                 continue
-            if g["var"] != var:
+            if g["var"] != var and not (offer["type"] in SET_UNIQUE_TYPES and g["var"] - {"mega", "ultra", "super"} == var - {"mega", "ultra", "super"}):
                 continue  # damaged, Latin American, Mega, Ultra vs Super Premium…
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
-            if any(o["store"] == offer["store"] and o["title"] != offer["title"] for o in g["offers"]):
+            if offer["type"] not in SET_UNIQUE_TYPES and any(
+                    o["store"] == offer["store"] and o["title"] != offer["title"] for o in g["offers"]):
                 continue  # one store listing two titles: they are variants, not the same product
             prices = sorted(o["price"] for o in g["offers"])
             mid = prices[len(prices) // 2]
@@ -249,7 +250,7 @@ def parse_price(value):
         return None
 
 
-LANG_WORDS = {"english": "Inglés", "ingles": "Inglés", "spanish": "Español", "espanol": "Español",
+LANG_WORDS = {"latino": "Español latino (LAT)", "latam": "Español latino (LAT)", "english": "Inglés", "ingles": "Inglés", "spanish": "Español", "espanol": "Español",
               "castellano": "Español", "japanese": "Japonés", "japones": "Japonés", "korean": "Coreano",
               "coreano": "Coreano", "chinese": "Chino", "chino": "Chino", "french": "Francés", "frances": "Francés",
               "italian": "Italiano", "italiano": "Italiano", "german": "Alemán", "aleman": "Alemán",
@@ -385,8 +386,16 @@ class SetIndex:
     """Finds the TCGdex set of a product from tag codes, a code in brackets or the set name."""
 
     def __init__(self, sets):
+        # sets_extra.json: sets TCGdex doesn't list yet (pre-orders) and other names stores use (e.g. LAT names)
+        extra = json.loads(Path(__file__).with_name("sets_extra.json").read_text(encoding="utf-8")) \
+            if Path(__file__).with_name("sets_extra.json").exists() else {"sets": [], "alias": {}}
+        known = {x["id"] for x in sets}
+        sets = list(sets) + [x for x in extra.get("sets", []) if x["id"] not in known]
         self.by_id = {s["id"].lower(): s for s in sets}
         names = []
+        for alias, sid in extra.get("alias", {}).items():
+            if sid.lower() in self.by_id:
+                names.append((re.sub(r"[^a-z0-9]+", " ", strip_accents(alias)).strip(), self.by_id[sid.lower()]))
         for s in sets:
             for key in ("es", "en"):
                 n = s.get(key)
