@@ -156,10 +156,14 @@ def main():
     only = set(sys.argv[1:])
     stores = list(CONFIG["stores"])
     known = {s["id"] for s in stores}
+    names = {s["name"].lower() for s in stores}
     for entry in load_json(DATA / "descubiertas.json", {}).get("tiendas", {}).values():
-        if entry.get("config") and entry["config"]["id"] not in known:
-            stores.append(entry["config"])
-            known.add(entry["config"]["id"])
+        cfg = entry.get("config")
+        # the same shop can answer on two domains (.es and .com): keep it once
+        if cfg and cfg["id"] not in known and cfg["name"].lower() not in names:
+            stores.append(cfg)
+            known.add(cfg["id"])
+            names.add(cfg["name"].lower())
     stores = [s for s in stores if not only or s["id"] in only]
     with ThreadPoolExecutor(max_workers=10) as pool:
         results = list(pool.map(lambda st: (st, *scrape(st)), stores))
