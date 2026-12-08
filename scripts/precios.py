@@ -111,6 +111,57 @@ def parse_amazon(page):
     return out
 
 
+def parse_vtex(payload, base):
+    """VTEX public catalogue API (/api/catalog_system/pub/products/search)."""
+    out = []
+    for p in payload:
+        item = (p.get("items") or [{}])[0]
+        offer = ((item.get("sellers") or [{}])[0]).get("commertialOffer") or {}
+        price = parse_price(offer.get("Price"))
+        if not price:
+            continue
+        link = p.get("link") or ""
+        path = re.sub(r"^https?://[^/]+", "", link)
+        img = ((item.get("images") or [{}])[0]).get("imageUrl")
+        out.append({"title": p.get("productName", ""), "price": price,
+                    "available": (offer.get("AvailableQuantity") or 0) > 0,
+                    "url": base.rstrip("/") + path, "image": img})
+    return out
+
+
+def try_vtex(store):
+    found = []
+    for start in range(0, 500, 50):
+        r = get(f"{store['url'].rstrip('/')}/api/catalog_system/pub/products/search",
+                params={"ft": "pokemon", "_from": start, "_to": start + 49})
+        if r.status_code not in (200, 206) or "json" not in r.headers.get("content-type", ""):
+            if not found:
+                raise RuntimeError(f"HTTP {r.status_code}")
+            break
+        items = parse_vtex(r.json(), store["url"])
+        found += items
+        if len(r.json()) < 50:
+            break
+    return found
+
+
+def try_categories(store):
+    """Category listing pages (PrestaShop), following ?page=N while there is a next page."""
+    found = []
+    for cat in store["categorias"]:
+        for page in range(1, 16):
+            r = get(cat, params={"page": page} if page > 1 else None)
+            if r.status_code != 200:
+                if not found:
+                    raise RuntimeError(f"HTTP {r.status_code}")
+                break
+            items = parse_prestashop(r.text, store["url"]) or parse_jsonld(r.text, r.url)
+            found += items
+            if not items or 'rel="next"' not in r.text:
+                break
+    return found
+
+
 def try_search_page(store):
     tpl = store.get("search") or (store["url"].rstrip("/") + "/buscar?controller=search&s={q}")
     found = []
@@ -130,7 +181,11 @@ def try_search_page(store):
 def scrape(store):
     use_store(store)
     methods = [("shopify", try_shopify), ("woocommerce", try_woocommerce), ("busqueda", try_search_page)]
-    if store["kind"] == "big" and not store.get("collection"):
+    if store.get("vtex"):
+        methods = [("vtex", try_vtex)]
+    elif store.get("categorias"):
+        methods = [("categorias", try_categories)]
+    elif store["kind"] == "big" and not store.get("collection"):
         methods = [("busqueda", try_search_page)]
     last_error = "sin resultados"
     for name, fn in methods:

@@ -54,6 +54,16 @@
       "kind": "tcg"
     },
     {
+      "id": "dungeonmarvels",
+      "name": "Dungeon Marvels",
+      "url": "https://dungeonmarvels.com",
+      "kind": "tcg",
+      "pokemon_only": true,
+      "categorias": [
+        "https://dungeonmarvels.com/188-pokemon"
+      ]
+    },
+    {
       "id": "toyplanet",
       "name": "Toy Planet",
       "url": "https://www.toyplanet.com",
@@ -101,6 +111,13 @@
       "url": "https://www.toysrus.es",
       "kind": "big",
       "search": "https://www.toysrus.es/search?q={q}"
+    },
+    {
+      "id": "drim",
+      "name": "Drim",
+      "url": "https://www.drim.es",
+      "kind": "big",
+      "vtex": true
     }
   ],
   "group_threshold": 0.55,

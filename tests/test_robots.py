@@ -215,3 +215,11 @@ def test_discovery_slug_and_candidates():
     doms = [c["dominio"] for c in cands]
     assert len(doms) == len(set(doms)) and len(doms) > 100
     assert all("/" not in d and " " not in d for d in doms)
+
+
+def test_vtex_and_categories():
+    from precios import parse_vtex
+    payload = [{"productName": "Pokémon JCC Caja de Entrenador Élite Dominio Delta", "link": "https://master--x.myvtex.com/etb-1/p",
+                "items": [{"images": [{"imageUrl": "i.jpg"}], "sellers": [{"commertialOffer": {"Price": 54.99, "AvailableQuantity": 0}}]}]}]
+    o = parse_vtex(payload, "https://www.drim.es")[0]
+    assert o["url"] == "https://www.drim.es/etb-1/p" and o["price"] == 54.99 and not o["available"]
