@@ -34,6 +34,8 @@ jobs:
         if: github.event.schedule == '41 3 * * 1' || inputs.tiendas || hashFiles('docs/data/sets.json') == ''
         run: python scripts/sets.py
       - name: Precios
+        env:
+          AWIN_FEED_KEY: ${{ secrets.AWIN_FEED_KEY }}
         run: python scripts/precios.py
       - name: Tiendas del mapa
         if: github.event.schedule == '41 3 * * 1' || inputs.tiendas

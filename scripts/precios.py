@@ -162,6 +162,59 @@ def try_categories(store):
     return found
 
 
+def parse_awin_feed(rows):
+    """Rows of an Awin product feed (CSV dicts). Column names differ slightly between feed formats."""
+    out = []
+    for r in rows:
+        title = r.get("product_name") or r.get("title") or ""
+        price = parse_price(r.get("search_price") or r.get("price") or r.get("store_price"))
+        if not title or price is None:
+            continue
+        stock = (r.get("in_stock") or r.get("availability") or r.get("stock_status") or "1").lower()
+        out.append({"title": title, "price": price,
+                    "available": stock in ("1", "yes", "true", "in stock", "in_stock", "instock", "en stock"),
+                    "url": r.get("aw_deep_link") or r.get("link") or r.get("merchant_deep_link"),
+                    "image": r.get("merchant_image_url") or r.get("aw_image_url") or r.get("image_link")})
+    return out
+
+
+def awin_stores():
+    """Big chains through their official Awin product feeds (needs the AWIN_FEED_KEY secret).
+
+    Returns [(store, items, status)] for every advertiser feed the publisher has been approved for.
+    """
+    import csv
+    import gzip
+    import io
+    import os
+    key = os.environ.get("AWIN_FEED_KEY")
+    if not key:
+        return []
+    s = requests.Session()
+    s.headers.update({"User-Agent": CONFIG["user_agent"]})
+    r = s.get(f"https://productdata.awin.com/datafeed/list/apikey/{key}", timeout=60)
+    if r.status_code != 200:
+        print("awin: lista de feeds HTTP", r.status_code)
+        return []
+    out = []
+    for feed in csv.DictReader(io.StringIO(r.text)):
+        if (feed.get("Membership Status") or "").lower() not in ("active", "joined") or not feed.get("URL"):
+            continue
+        name = feed.get("Advertiser Name") or "Awin"
+        store = {"id": "awin-" + re.sub(r"[^a-z0-9]+", "", name.lower())[:20], "name": name,
+                 "url": "https://www.awin.com", "kind": "big"}
+        try:
+            d = s.get(feed["URL"], timeout=180)
+            raw = gzip.decompress(d.content) if d.content[:2] == b"\x1f\x8b" else d.content
+            rows = csv.DictReader(io.StringIO(raw.decode("utf-8", "replace")))
+            items = [i for i in parse_awin_feed(rows) if is_pokemon_tcg(i["title"])]
+            out.append((store, items, {"ok": bool(items), "metodo": "awin", "productos": len(items)}
+                        if items else {"ok": False, "error": "awin: 0 productos de Pokémon TCG"}))
+        except Exception as exc:  # noqa: BLE001
+            out.append((store, [], {"ok": False, "error": f"awin: {exc}"[:120]}))
+    return out
+
+
 def try_search_page(store):
     tpl = store.get("search") or (store["url"].rstrip("/") + "/buscar?controller=search&s={q}")
     found = []
@@ -222,6 +275,8 @@ def main():
     stores = [s for s in stores if not only or s["id"] in only]
     with ThreadPoolExecutor(max_workers=10) as pool:
         results = list(pool.map(lambda st: (st, *scrape(st)), stores))
+    if not only:
+        results += awin_stores()
     for store, items, st in results:
         status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], "url": store["url"], **st}
         print(store["id"], st, flush=True)

@@ -223,3 +223,13 @@ def test_vtex_and_categories():
                 "items": [{"images": [{"imageUrl": "i.jpg"}], "sellers": [{"commertialOffer": {"Price": 54.99, "AvailableQuantity": 0}}]}]}]
     o = parse_vtex(payload, "https://www.drim.es")[0]
     assert o["url"] == "https://www.drim.es/etb-1/p" and o["price"] == 54.99 and not o["available"]
+
+
+def test_awin_feed_rows():
+    from precios import parse_awin_feed
+    rows = [{"product_name": "Pokémon JCC Caja de Entrenador Élite Dominio Delta", "search_price": "54.95", "in_stock": "1",
+             "aw_deep_link": "https://www.awin1.com/pclick.php?p=1", "merchant_image_url": "i.jpg"},
+            {"product_name": "Pokémon Sobre", "search_price": "5,95", "in_stock": "0", "aw_deep_link": "u2"},
+            {"product_name": "", "search_price": "1"}]
+    items = parse_awin_feed(rows)
+    assert len(items) == 2 and items[0]["available"] and not items[1]["available"] and items[1]["price"] == 5.95
