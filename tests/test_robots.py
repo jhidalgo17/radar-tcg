@@ -266,3 +266,28 @@ def test_ship_check():
     assert descubrir.ship_check(us, "https://c.com", "shopify") == ("US", None)
     woo = S({"https://d.es": R(text="tienda")})
     assert descubrir.ship_check(woo, "https://d.es", "woocommerce") == ("ES", True)
+
+
+def test_custom_readers():
+    from precios import parse_magento, parse_prestashop16, parse_woo_html
+    woo = ('<ul class="products"><li class="product type-product instock"><a href="https://w.es/etb" class="woocommerce-LoopProduct-link woocommerce-loop-product__link">'
+           '<img src="i.jpg"><h2 class="woocommerce-loop-product__title">Pokémon ETB Dominio Delta (Español)</h2>'
+           '<span class="price"><del><span class="woocommerce-Price-amount amount"><bdi>64,95&nbsp;<span>€</span></bdi></span></del> '
+           '<ins><span class="woocommerce-Price-amount amount"><bdi>59,95&nbsp;<span>€</span></bdi></span></ins></span></a></li>'
+           '<li class="product type-product outofstock"><a href="https://w.es/b" class="woocommerce-LoopProduct-link">'
+           '<h2 class="woocommerce-loop-product__title">Pokémon Blíster</h2><span class="price"><span class="woocommerce-Price-amount amount"><bdi>14,95&nbsp;€</bdi></span></span></a></li></ul>')
+    items = parse_woo_html(woo)
+    assert [(i["price"], i["available"]) for i in items] == [(59.95, True), (14.95, False)]
+    ps = ('<a class="product_img_link" href="https://j.es/p.html" title="Pokémon Sobre Caos Creciente"><img src="i.jpg">'
+          '<span class="price product-price"> 5,95 € </span><span class="unvisible"> En stock </span></a>')
+    assert parse_prestashop16(ps)[0]["price"] == 5.95
+    mg = {"data": {"products": {"items": [{"name": "Pokémon ETB", "url_key": "etb", "url_suffix": ".html", "stock_status": "IN_STOCK",
+                                           "small_image": {"url": "i"}, "price_range": {"minimum_price": {"final_price": {"value": 59.9}}}}]}}}
+    assert parse_magento(mg, "https://m.es")[0]["url"] == "https://m.es/etb.html"
+
+
+def test_fingerprint():
+    from descubrir import fingerprint
+    assert fingerprint('<link href="/wp-content/themes/x.css">') == "woocommerce"
+    assert fingerprint('<script src="https://static.wixstatic.com/x.js">') == "wix"
+    assert fingerprint("<html>hola</html>") == "desconocida"

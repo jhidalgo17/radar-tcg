@@ -34,6 +34,70 @@ def is_json(r):
     return r.status_code == 200 and "json" in r.headers.get("content-type", "")
 
 
+FINGERPRINTS = [("woocommerce", r"wp-content|woocommerce"), ("prestashop", r"prestashop|/modules/ps_"),
+                ("magento", r"Magento|mage/cookies|/static/version"), ("shopify", r"cdn\.shopify\.com"),
+                ("wix", r"wix\.com|wixstatic"), ("jumpseller", r"jumpseller"), ("vtex", r"vtex"),
+                ("odoo", r"odoo"), ("ecwid", r"ecwid"), ("salesforce", r"demandware|salesforce"),
+                ("cloudflare", r"cf-chl|Just a moment")]
+
+
+def fingerprint(text):
+    return next((name for name, pat in FINGERPRINTS if re.search(pat, text[:200000], re.I)), "desconocida")
+
+
+def allowed(base, path):
+    """Respect robots.txt for the pages a custom reader will read."""
+    from urllib import robotparser
+    rp = robotparser.RobotFileParser()
+    try:
+        r = requests.get(f"{base}/robots.txt", timeout=TIMEOUT, headers={"User-Agent": CONFIG["user_agent"]})
+        if r.status_code != 200:
+            return True
+        rp.parse(r.text.splitlines())
+        return rp.can_fetch(CONFIG["user_agent"], base + path)
+    except requests.RequestException:
+        return True
+
+
+JSONLD_SEARCH = ["/search?q={q}", "/buscar?q={q}", "/busqueda?q={q}", "/es/search?q={q}", "/catalogsearch/result/?q={q}",
+                 "/?s={q}", "/productos?q={q}", "/tienda?search={q}"]
+
+
+def probe_custom(s, base):
+    """Readers for shops outside the standard platforms. Returns (extra config, info) or (None, None)."""
+    from precios import MAGENTO_QUERY, parse_magento, parse_woo_html
+    from common import parse_jsonld
+    path = "/?s=pokemon&post_type=product"
+    if allowed(base, path):
+        r = s.get(base + path, timeout=TIMEOUT)
+        if r.status_code == 200:
+            items = [i for i in parse_woo_html(r.text) if is_pokemon_tcg(i["title"], True)]
+            if len(items) >= MIN_PRODUCTS:
+                return ({"lector": "woo_html", "pokemon_only": True,
+                         "search": base + "/page/{page}/?s={q}&post_type=product"},
+                        {"metodo": "woo_html", "productos": len(items)})
+    r = s.post(f"{base}/graphql", json={"query": MAGENTO_QUERY % ("pokemon", 1)}, timeout=TIMEOUT)
+    if r.status_code == 200 and "json" in r.headers.get("content-type", ""):
+        try:
+            items = [i for i in parse_magento(r.json(), base) if is_pokemon_tcg(i["title"])]
+        except (ValueError, AttributeError):
+            items = []
+        if len(items) >= MIN_PRODUCTS:
+            return {"lector": "magento"}, {"metodo": "magento", "productos": len(items)}
+    for tpl in JSONLD_SEARCH:
+        path = tpl.format(q="pokemon")
+        if not allowed(base, path):
+            continue
+        r = s.get(base + path, timeout=TIMEOUT)
+        if r.status_code != 200:
+            continue
+        items = [i for i in parse_jsonld(r.text, r.url) if is_pokemon_tcg(i["title"], True)]
+        if len(items) >= MIN_PRODUCTS:
+            return ({"lector": "jsonld", "pokemon_only": True, "search": base + tpl},
+                    {"metodo": "jsonld", "productos": len(items)})
+    return None, None
+
+
 def probe(domain, pokemon_only=False):
     """Return (store config dict or None, info dict)."""
     from common import parse_shopify, parse_woocommerce
@@ -73,6 +137,13 @@ def probe(domain, pokemon_only=False):
                     break
             if r.status_code in (401, 403, 429, 451, 503):
                 last = f"HTTP {r.status_code} (bloquea robots)"
+                continue
+            extra, info = probe_custom(s, base)
+            if extra:
+                return {"url": base, **extra}, info
+            home = s.get(base, timeout=TIMEOUT)
+            if home.status_code == 200:
+                last = f"{last} · plataforma: {fingerprint(home.text)}"
         except requests.RequestException as exc:
             last = type(exc).__name__
     return None, {"error": last}

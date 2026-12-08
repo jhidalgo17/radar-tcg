@@ -215,6 +215,97 @@ def awin_stores():
     return out
 
 
+def parse_woo_html(page):
+    """WooCommerce product grid (search or category page) when the Store API is switched off."""
+    out = []
+    for m in re.finditer(r'<li[^>]+class="([^"]*\bproduct\b[^"]*)"[^>]*>', page):
+        cls = m.group(1)
+        block = page[m.end():m.end() + 6000]
+        block = block.split("</li>")[0]
+        link = re.search(r'<a[^>]+href="([^"]+)"[^>]*class="[^"]*(?:woocommerce-LoopProduct-link|woocommerce-loop-product__link)', block) \
+            or re.search(r'<a[^>]+href="([^"]+)"', block)
+        title = re.search(r'class="[^"]*(?:woocommerce-loop-product__title|product-title|product_title)[^"]*"[^>]*>(.*?)</', block, re.S) \
+            or re.search(r"<h[23][^>]*>(.*?)</h[23]>", block, re.S)
+        prices = re.findall(r'woocommerce-Price-amount[^>]*>(?:<bdi>)?\s*([^<]*?)(?:&nbsp;|\s)*<', block)
+        if "<ins" in block:
+            ins = re.search(r"<ins[^>]*>.*?woocommerce-Price-amount[^>]*>(?:<bdi>)?\s*([^<]*?)(?:&nbsp;|\s)*<", block, re.S)
+            prices = [ins.group(1)] if ins else prices
+        if not (link and title and prices):
+            continue
+        price = parse_price(prices[-1] if "<ins" not in block else prices[0])
+        if price is None:
+            continue
+        img = re.search(r'<img[^>]+(?:data-src|src)="([^"]+)"', block)
+        out.append({"title": html.unescape(re.sub(r"<[^>]+>", "", title.group(1)).strip()), "price": price,
+                    "available": "outofstock" not in cls, "url": link.group(1), "image": img.group(1) if img else None})
+    return out
+
+
+def parse_prestashop16(page):
+    """Older PrestaShop themes: a.product_img_link with title + span.price.product-price."""
+    out = []
+    for m in re.finditer(r'<a[^>]+class="product_img_link"[^>]+href="([^"]+)"[^>]+title="([^"]+)"', page):
+        block = page[m.end():m.end() + 4000]
+        p = re.search(r'class="price product-price"[^>]*>(?:\s*<span[^>]*></span>)?\s*([^<]+)<', block)
+        if not p:
+            continue
+        price = parse_price(p.group(1))
+        img = re.search(r'<img[^>]+src="([^"]+)"', block)
+        if price:
+            out.append({"title": html.unescape(m.group(2)), "price": price,
+                        "available": not re.search(r"agotado|sin stock|out of stock", block[:1500], re.I),
+                        "url": m.group(1), "image": img.group(1) if img else None})
+    return out
+
+
+MAGENTO_QUERY = ("{products(search:\"%s\",pageSize:100,currentPage:%d){total_count items{name url_key url_suffix "
+                 "stock_status small_image{url} price_range{minimum_price{final_price{value}}}}}}")
+
+
+def parse_magento(payload, base):
+    out = []
+    for it in ((payload.get("data") or {}).get("products") or {}).get("items") or []:
+        price = parse_price((((it.get("price_range") or {}).get("minimum_price") or {}).get("final_price") or {}).get("value"))
+        if price is None:
+            continue
+        out.append({"title": it.get("name", ""), "price": price, "available": it.get("stock_status") == "IN_STOCK",
+                    "url": f"{base.rstrip('/')}/{it.get('url_key')}{it.get('url_suffix') or '.html'}",
+                    "image": (it.get("small_image") or {}).get("url")})
+    return out
+
+
+def try_reader(store):
+    """Custom readers chosen by the discovery robot (store['lector'])."""
+    kind, base, found = store["lector"], store["url"].rstrip("/"), []
+    if kind == "magento":
+        for page in range(1, 6):
+            r = _local.session.post(f"{base}/graphql", json={"query": MAGENTO_QUERY % ("pokemon", page)}, timeout=25)
+            time.sleep(DELAY)
+            if r.status_code != 200:
+                raise RuntimeError(f"HTTP {r.status_code}")
+            items = parse_magento(r.json(), base)
+            found += items
+            if len(items) < 100:
+                break
+        return found
+    tpl = store.get("search")
+    for page in range(1, 8):
+        url = tpl.format(q="pokemon", page=page) if "{page}" in tpl else (tpl.format(q="pokemon") if page == 1 else None)
+        if not url:
+            break
+        r = get(url)
+        if r.status_code != 200:
+            if not found:
+                raise RuntimeError(f"HTTP {r.status_code}")
+            break
+        parser = {"woo_html": parse_woo_html, "prestashop16": parse_prestashop16}.get(kind)
+        items = parser(r.text) if parser else parse_jsonld(r.text, r.url)
+        found += items
+        if not items:
+            break
+    return found
+
+
 def try_search_page(store):
     tpl = store.get("search") or (store["url"].rstrip("/") + "/buscar?controller=search&s={q}")
     found = []
@@ -234,7 +325,9 @@ def try_search_page(store):
 def scrape(store):
     use_store(store)
     methods = [("shopify", try_shopify), ("woocommerce", try_woocommerce), ("busqueda", try_search_page)]
-    if store.get("vtex"):
+    if store.get("lector"):
+        methods = [(store["lector"], try_reader)]
+    elif store.get("vtex"):
         methods = [("vtex", try_vtex)]
     elif store.get("categorias"):
         methods = [("categorias", try_categories)]
