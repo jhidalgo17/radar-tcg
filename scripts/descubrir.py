@@ -97,6 +97,8 @@ def ship_check(s, base, platform):
         text = home.text if home.status_code == 200 else ""
         if not country and re.search(r"espa(ñ|n)a", text, re.I) and re.search(r"\+34|\bCIF\b|\bNIF\b|\b[ABG]-?\d{8}\b", text):
             country = "ES"
+        if not country and re.search(r'<html[^>]+lang="es', text, re.I) and "€" in text:
+            country = "ES"  # Spanish-language shop selling in euros
         if country == "ES":
             return "ES", True
         # Shopify themes list the countries the shop sells to in the localization form

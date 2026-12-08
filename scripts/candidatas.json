@@ -623,5 +623,672 @@
   "dominio": "samuraiswordtokyo.com",
   "nombre": "Samurai Sword Tokyo (Japón)",
   "fuente": "busqueda"
+ },
+ {
+  "dominio": "smythstoys.com",
+  "nombre": "Smyths Toys",
+  "fuente": "alertatcg",
+  "pais_lista": "IE"
+ },
+ {
+  "dominio": "gamemania.be",
+  "nombre": "Game Mania BE",
+  "fuente": "alertatcg",
+  "pais_lista": "BE"
+ },
+ {
+  "dominio": "manor.ch",
+  "nombre": "Manor",
+  "fuente": "alertatcg",
+  "pais_lista": "CH"
+ },
+ {
+  "dominio": "thalia.at",
+  "nombre": "Thalia Austria",
+  "fuente": "alertatcg",
+  "pais_lista": "AT"
+ },
+ {
+  "dominio": "libro.at",
+  "nombre": "Libro",
+  "fuente": "alertatcg",
+  "pais_lista": "AT"
+ },
+ {
+  "dominio": "mueller.at",
+  "nombre": "Müller Austria",
+  "fuente": "alertatcg",
+  "pais_lista": "AT"
+ },
+ {
+  "dominio": "dreamland.be",
+  "nombre": "Dreamland",
+  "fuente": "alertatcg",
+  "pais_lista": "BE"
+ },
+ {
+  "dominio": "mueller.de",
+  "nombre": "Müller",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "galeria.de",
+  "nombre": "Galeria",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "milan-spiele.de",
+  "nombre": "Milan-Spiele",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "spiele-offensive.de",
+  "nombre": "Spiele-Offensive",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "fantasywelt.de",
+  "nombre": "Fantasywelt",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "keepseven.de",
+  "nombre": "KeepSeven",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "cardcosmos.de",
+  "nombre": "CardCosmos",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "tcg-universe.de",
+  "nombre": "TCG-Universe",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "thalia.de",
+  "nombre": "Thalia",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "alfriki.com",
+  "nombre": "Alfriki",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "proshop.dk",
+  "nombre": "Proshop",
+  "fuente": "alertatcg",
+  "pais_lista": "DK"
+ },
+ {
+  "dominio": "pokemons.dk",
+  "nombre": "Pokemons.dk",
+  "fuente": "alertatcg",
+  "pais_lista": "DK"
+ },
+ {
+  "dominio": "tcgviert.com",
+  "nombre": "TCGViert",
+  "fuente": "alertatcg",
+  "pais_lista": "DE"
+ },
+ {
+  "dominio": "area151.es",
+  "nombre": "Area 151",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "asturcards.com",
+  "nombre": "Asturcards",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "arte9cruz.es",
+  "nombre": "Arte9",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "canarypop.com",
+  "nombre": "CanaryPop",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "cardshunters.es",
+  "nombre": "CardsHunters",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "darkvault.es",
+  "nombre": "Darkvault",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "cartasmencey.es",
+  "nombre": "Cartas Mencey",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "dracotienda.com",
+  "nombre": "Dracotienda",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "elparaisofriki.com",
+  "nombre": "El Paraíso Friki",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "goldenpullscards.com",
+  "nombre": "Golden Pulls",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "g3tcg.es",
+  "nombre": "G3 TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "grillecards.com",
+  "nombre": "Grillecards",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "freakcorp.com",
+  "nombre": "FreakCorp",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "labovedafriki.es",
+  "nombre": "La Boveda Friki",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "lamaquinadeltemps.com",
+  "nombre": "La Máquina del Temps",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "laescotillajuegos.com",
+  "nombre": "La Escotilla",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "lavaloottcg.com",
+  "nombre": "LavaLoot TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "mathom.es",
+  "nombre": "Mathom",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "madridnortetcg.com",
+  "nombre": "Madrid Norte TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "lorcanostcg.com",
+  "nombre": "Lorcanos TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "pokedealtcg.store",
+  "nombre": "PokeDealTCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "monarkatcg.store",
+  "nombre": "Monarka TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "tcg.otakuya.es",
+  "nombre": "Otakuya TCG",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "molaserfriki.com",
+  "nombre": "MolaSerFriki",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "pidopop.com",
+  "nombre": "Pidopop",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "pokeiko.com",
+  "nombre": "Pokeiko",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "reinodecartas.com",
+  "nombre": "Reino de Cartas",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "sarumangames.es",
+  "nombre": "Saruman Games",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "pokebank.es",
+  "nombre": "Pokebank",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "solohits.es",
+  "nombre": "Solo Hits",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "tcgval.com",
+  "nombre": "TCG VAL",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "stargeek.es",
+  "nombre": "Star Geek",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "tcglevel.com",
+  "nombre": "TCG Level",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "tcg-collection.com",
+  "nombre": "TCG Collection",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "sunnystore.es",
+  "nombre": "SunnyStore",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "unsobremas.com",
+  "nombre": "UNSOBREMAS",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "tsukicenter.com",
+  "nombre": "Tsuki Center",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "todohits.com",
+  "nombre": "TodoHits",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "xtralife.com",
+  "nombre": "Xtralife",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "winigames.es",
+  "nombre": "Wini Games",
+  "fuente": "alertatcg",
+  "pais_lista": "ES"
+ },
+ {
+  "dominio": "hikarudistribution.com",
+  "nombre": "Hikaru Distribution",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "verkkokauppa.com",
+  "nombre": "Verkkokauppa",
+  "fuente": "alertatcg",
+  "pais_lista": "FI"
+ },
+ {
+  "dominio": "cultura.com",
+  "nombre": "Cultura",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "philibertnet.com",
+  "nombre": "Philibert",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "joueclub.fr",
+  "nombre": "JouéClub",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "king-jouet.com",
+  "nombre": "King Jouet",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "pokegourou.com",
+  "nombre": "PokeGourou",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "lagranderecre.fr",
+  "nombre": "La Grande Récré",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "jmcards.fr",
+  "nombre": "JM Cards",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "micromania.fr",
+  "nombre": "Micromania",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "gamelife.it",
+  "nombre": "Gamelife",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "baruzcard.it",
+  "nombre": "BaruZcard",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "irishpokefinds.ie",
+  "nombre": "Irish Poke Finds",
+  "fuente": "alertatcg",
+  "pais_lista": "IE"
+ },
+ {
+  "dominio": "gadgetman.ie",
+  "nombre": "Gadget Man Ireland",
+  "fuente": "alertatcg",
+  "pais_lista": "IE"
+ },
+ {
+  "dominio": "euronics.it",
+  "nombre": "Euronics",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "relictcg.com",
+  "nombre": "RelicTCG",
+  "fuente": "alertatcg",
+  "pais_lista": "FR"
+ },
+ {
+  "dominio": "mondadoristore.it",
+  "nombre": "Mondadori Store",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "toyscenter.it",
+  "nombre": "Toys Center",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "lafeltrinelli.it",
+  "nombre": "laFeltrinelli",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "gamemania.nl",
+  "nombre": "Game Mania NL",
+  "fuente": "alertatcg",
+  "pais_lista": "NL"
+ },
+ {
+  "dominio": "luxcards.lu",
+  "nombre": "LuxCards",
+  "fuente": "alertatcg",
+  "pais_lista": "LU"
+ },
+ {
+  "dominio": "unieuro.it",
+  "nombre": "Unieuro",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "uplay.it",
+  "nombre": "Uplay",
+  "fuente": "alertatcg",
+  "pais_lista": "IT"
+ },
+ {
+  "dominio": "continente.pt",
+  "nombre": "Continente",
+  "fuente": "alertatcg",
+  "pais_lista": "PT"
+ },
+ {
+  "dominio": "intertoys.nl",
+  "nombre": "Intertoys",
+  "fuente": "alertatcg",
+  "pais_lista": "NL"
+ },
+ {
+  "dominio": "mojocards.nl",
+  "nombre": "MojoCards",
+  "fuente": "alertatcg",
+  "pais_lista": "NL"
+ },
+ {
+  "dominio": "empik.com",
+  "nombre": "Empik",
+  "fuente": "alertatcg",
+  "pais_lista": "PL"
+ },
+ {
+  "dominio": "smyk.com",
+  "nombre": "Smyk",
+  "fuente": "alertatcg",
+  "pais_lista": "PL"
+ },
+ {
+  "dominio": "pkmwinkel.nl",
+  "nombre": "PKMWinkel",
+  "fuente": "alertatcg",
+  "pais_lista": "NL"
+ },
+ {
+  "dominio": "templarsarena.com",
+  "nombre": "Templars Arena",
+  "fuente": "alertatcg",
+  "pais_lista": "PT"
+ },
+ {
+  "dominio": "alphaspel.se",
+  "nombre": "Alphaspel",
+  "fuente": "alertatcg",
+  "pais_lista": "SE"
+ },
+ {
+  "dominio": "webhallen.com",
+  "nombre": "Webhallen",
+  "fuente": "alertatcg",
+  "pais_lista": "SE"
+ },
+ {
+  "dominio": "worten.pt",
+  "nombre": "Worten",
+  "fuente": "alertatcg",
+  "pais_lista": "PT"
+ },
+ {
+  "dominio": "magicmadhouse.co.uk",
+  "nombre": "Magic Madhouse",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "chaoscards.co.uk",
+  "nombre": "Chaos Cards",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "game.co.uk",
+  "nombre": "GAME UK",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "toysrus.pt",
+  "nombre": "Toys R Us Portugal",
+  "fuente": "alertatcg",
+  "pais_lista": "PT"
+ },
+ {
+  "dominio": "cdon.se",
+  "nombre": "CDON",
+  "fuente": "alertatcg",
+  "pais_lista": "SE"
+ },
+ {
+  "dominio": "zatu.com",
+  "nombre": "Zatu Games",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "pokefamilytcg.co.uk",
+  "nombre": "PokeFamily",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "whsmith.co.uk",
+  "nombre": "WHSmith",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "thetoyshop.com",
+  "nombre": "The Entertainer",
+  "fuente": "alertatcg",
+  "pais_lista": "UK"
+ },
+ {
+  "dominio": "todotcgspain.com",
+  "nombre": "Todo TCG Spain",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "encrisisinfinita.com",
+  "nombre": "Encrisis Infinita",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elrincondenika.com",
+  "nombre": "El Rincón de Nika",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "nakamacollectors.com",
+  "nombre": "Nakama Collectors",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tarracocards.com",
+  "nombre": "Tarraco Cards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tierkards.com",
+  "nombre": "Tier Kards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokedealtcg.es",
+  "nombre": "PokeDealTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "supercollectors.es",
+  "nombre": "Super Collectors",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "estokeo.com",
+  "nombre": "Estokeo",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "frikidenacimiento.es",
+  "nombre": "Friki de Nacimiento",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "frikibunker.es",
+  "nombre": "Friki Bunker",
+  "fuente": "busqueda"
  }
 ]

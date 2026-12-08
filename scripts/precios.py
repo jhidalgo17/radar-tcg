@@ -267,7 +267,7 @@ def main():
     names = {s["name"].lower() for s in stores}
     disc = load_json(DATA / "descubiertas.json", {})
     for st in stores:
-        st.setdefault("pais", (disc.get("configuradas", {}).get(st["id"]) or {}).get("pais") or st.get("pais"))
+        st["pais"] = st.get("pais") or (disc.get("configuradas", {}).get(st["id"]) or {}).get("pais")
     for entry in disc.get("tiendas", {}).values():
         cfg = entry.get("config")
         # the same shop can answer on two domains (.es and .com): keep it once

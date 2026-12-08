@@ -25,7 +25,8 @@
       "name": "Gameria",
       "url": "https://gameria.es",
       "kind": "tcg",
-      "search": "https://gameria.es/es/busqueda?controller=search&s={q}"
+      "search": "https://gameria.es/es/busqueda?controller=search&s={q}",
+      "pais": "ES"
     },
     {
       "id": "pokemillon",
@@ -39,13 +40,15 @@
       "name": "The Poke Shop",
       "url": "https://thepoke.shop",
       "kind": "tcg",
-      "pokemon_only": true
+      "pokemon_only": true,
+      "pais": "ES"
     },
     {
       "id": "tcgbardeck",
       "name": "TCG Bardeck",
       "url": "https://www.tcgbardeck.com",
-      "kind": "tcg"
+      "kind": "tcg",
+      "pais": "ES"
     },
     {
       "id": "flashstore",
@@ -61,7 +64,8 @@
       "pokemon_only": true,
       "categorias": [
         "https://dungeonmarvels.com/188-pokemon"
-      ]
+      ],
+      "pais": "ES"
     },
     {
       "id": "toyplanet",
