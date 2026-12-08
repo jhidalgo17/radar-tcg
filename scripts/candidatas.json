@@ -67,7 +67,8 @@
  {
   "dominio": "cardcrack.com",
   "nombre": "CardCrack",
-  "fuente": "busqueda"
+  "fuente": "busqueda",
+  "pais_lista": "ES"
  },
  {
   "dominio": "dracaugames.com",
@@ -137,7 +138,8 @@
  {
   "dominio": "pokewoke.store",
   "nombre": "Pokewoke",
-  "fuente": "busqueda"
+  "fuente": "busqueda",
+  "pais_lista": "ES"
  },
  {
   "dominio": "cartadia.com",

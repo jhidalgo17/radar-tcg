@@ -131,6 +131,8 @@ def main():
         store, info = probe(c["dominio"], c.get("pokemon_only", False))
         if store:
             country, ships = ship_check(session(), store["url"], info["metodo"])
+            if ships is not True and c.get("pais_lista") == "ES":
+                country, ships = "ES", True  # listed as a Spanish shop by a curated source (AlertaTCG / search)
             info.update(pais=country, envia_es=ships)
         return c, store, info
 
