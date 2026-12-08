@@ -32,10 +32,10 @@ QUERIES = [
 QUERY = HEAD + "(" + "".join(QUERIES) + ");out center tags;"  # kept for reference/tests
 CHAINS = re.compile(r"^(game|fnac|el corte ingles|toys ?r ?us|juguettos|abacus|carrefour|norma comics)$")
 SPECIALISED_SHOPS = {"games", "hobby", "anime", "collector", "comic", "trade_cards"}
-TCG_NAME = re.compile(r"tcg|pokemon|cartas|card|magic|juegos de mesa|jocs de taula|friki|freak|geek|otaku|manga|comic")
+TCG_NAME = re.compile(r"tcg|pokemon|cartas|card|magic|juegos de mesa|jocs de taula|friki|freak|otaku|manga|comic")
 
 
-NOT_TCG = re.compile(r"filatel|numism|monedas|sellos|antiguedades|antiques|militar|modelismo ferroviario|tren(es)? |patos|duck")
+NOT_TCG = re.compile(r"informatic|inform[aà]tica|ordenador|movil|mobile|telefon|reparac|tech|skin|\bsat\b|filatel|numism|monedas|sellos|antiguedades|antiques|militar|modelismo ferroviario|tren(es)? |patos|duck")
 
 
 def classify(tags):
