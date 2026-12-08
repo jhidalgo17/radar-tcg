@@ -3,7 +3,7 @@ const REPO = "jhidalgo17/radar-tcg";
 const TYPES = [
   ["etb", "📦", "ETB", "Caja de Entrenador Élite"], ["booster_box", "🗃️", "Caja de sobres", "Caja de sobres (booster box)"],
   ["bundle", "🎁", "Bundle", "Booster Bundle"], ["pack", "🃏", "Sobres", "Sobre suelto"], ["blister", "🧷", "Blíster", "Blíster"],
-  ["tin", "🥫", "Latas", "Lata"], ["collection", "🎴", "Colecciones", "Colección / caja"], ["upc", "👑", "Premium", "Colección Ultra Premium"],
+  ["tin", "🥫", "Latas", "Lata"], ["collection", "🎁", "Cajas especiales", "Caja especial (colección)"], ["upc", "👑", "Premium", "Colección Ultra Premium"],
   ["deck", "⚔️", "Mazos", "Mazo"], ["other", "✨", "Otros", "Otros"],
 ];
 const TYPE = Object.fromEntries(TYPES.map(([k, i, s, l]) => [k, { icon: i, short: s, label: l }]));

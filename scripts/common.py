@@ -36,7 +36,7 @@ TYPES = [
     ("blister", r"blister|checklane|3 ?pack|3 sobres"),
     ("tin", r"\blata\b|\btin\b|mini ?tin|minilata"),
     ("deck", r"mazo|\bdeck\b|battle deck|league battle|build ?& ?battle|caja de combate"),
-    ("collection", r"coleccion|collection|caja\b|box\b|premium"),
+    ("collection", r"coleccion(?!able)|collection|caja\b|box\b|premium"),
     ("pack", r"\bsobre\b|booster pack|\bbooster\b"),
 ]
 TYPE_LABELS = {
@@ -410,6 +410,9 @@ class SetIndex:
                 return s
         text = " " + re.sub(r"[^a-z0-9]+", " ", strip_accents(html.unescape(title or ""))) + " "
         hits = [(norm, s) for norm, s in self.names if f" {norm} " in text]
+        if not re.search(r" (wotc|wizards|vintage|1999|20(0\d|10)|1st|primera edicion|base set|edicion basica|unlimited) ", text):
+            # "Team Rocket", "Jungle", "Platinum"… are also words in modern titles: old sets need a vintage hint
+            hits = [h for h in hits if (h[1].get("release") or "9999") >= "2011"]
         if re.search(r" 30 ?(th|o|aniversario)? | 30 aniversario ", text) and "30th" in self.by_id:
             hits = [h for h in hits if h[1]["id"] != "cel25"] or [("30th", self.by_id["30th"])]
         if not hits:
