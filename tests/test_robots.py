@@ -233,3 +233,36 @@ def test_awin_feed_rows():
             {"product_name": "", "search_price": "1"}]
     items = parse_awin_feed(rows)
     assert len(items) == 2 and items[0]["available"] and not items[1]["available"] and items[1]["price"] == 5.95
+
+
+def test_ship_check():
+    import descubrir
+
+    class R:
+        def __init__(self, status=200, text="", js=None):
+            self.status_code, self.text, self._js = status, text, js
+            self.headers = {"content-type": "application/json" if js is not None else "text/html"}
+
+        def json(self):
+            return self._js
+
+    class S:
+        def __init__(self, pages):
+            self.pages = pages
+
+        def get(self, url, **kw):
+            for k, v in self.pages.items():
+                if url.endswith(k):
+                    return v
+            return R(404)
+
+    es = S({"/meta.json": R(js={"country": "ES"})})
+    assert descubrir.ship_check(es, "https://a.com", "shopify") == ("ES", True)
+    uk = S({"/meta.json": R(js={"country": "GB"}), "https://b.co.uk": R(text="home"),
+            "/policies/shipping-policy": R(text="<p>We ship to all EU countries including Spain</p>")})
+    assert descubrir.ship_check(uk, "https://b.co.uk", "shopify") == ("GB", True)
+    us = S({"/meta.json": R(js={"country": "US"}), "https://c.com": R(text="home"),
+            "/policies/shipping-policy": R(text="<p>United States only</p>")})
+    assert descubrir.ship_check(us, "https://c.com", "shopify") == ("US", None)
+    woo = S({"https://d.es": R(text="tienda")})
+    assert descubrir.ship_check(woo, "https://d.es", "woocommerce") == ("ES", True)

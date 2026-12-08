@@ -2,7 +2,9 @@ name: Robot de datos
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # precios y avisos cada 10 min (GitHub puede retrasarlo unos minutos)
+    # every 15 min, away from the top of the hour (GitHub delays or drops runs at busy times);
+    # for exact timing, an external free cron (cron-job.org) can call workflow_dispatch
+    - cron: "7,22,37,52 * * * *"
     - cron: "41 3 * * 1"     # tiendas del mapa y sets, los lunes
   workflow_dispatch:
     inputs:

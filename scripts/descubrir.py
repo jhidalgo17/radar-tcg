@@ -8,6 +8,7 @@ docs/data/descubiertas.json, which precios.py reads as extra stores.
 """
 import datetime as dt
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
@@ -77,6 +78,40 @@ def probe(domain, pokemon_only=False):
     return None, {"error": last}
 
 
+SHIP_WORDS = re.compile(r"espa(ñ|n)a|spain|espagne|spanien|spagna|europ|\bue\b|\beu\b|worldwide|international|internacional|todo el mundo|all countries", re.I)
+COUNTRY_NAMES = {"ES": "España"}
+
+
+def ship_check(s, base, platform):
+    """Where is the shop and does it ship to Spain? Returns (country code or None, True/False/None)."""
+    host = urlparse(base).netloc.lower()
+    country = None
+    try:
+        if platform == "shopify":
+            r = s.get(f"{base}/meta.json", timeout=TIMEOUT)
+            if is_json(r):
+                country = (r.json().get("country") or "").upper() or None
+        if not country and host.endswith(".es"):
+            country = "ES"
+        home = s.get(base, timeout=TIMEOUT)
+        text = home.text if home.status_code == 200 else ""
+        if not country and re.search(r"espa(ñ|n)a", text, re.I) and re.search(r"\+34|\bCIF\b|\bNIF\b|\b[ABG]-?\d{8}\b", text):
+            country = "ES"
+        if country == "ES":
+            return "ES", True
+        # Shopify themes list the countries the shop sells to in the localization form
+        loc = re.search(r'<form[^>]+localization[\s\S]{0,20000}?</form>', text)
+        if loc and re.search(r'value="ES"|>\s*(España|Spain)\b', loc.group(0)):
+            return country, True
+        if platform == "shopify":
+            pol = s.get(f"{base}/policies/shipping-policy", timeout=TIMEOUT)
+            if pol.status_code == 200 and SHIP_WORDS.search(re.sub(r"<[^>]+>", " ", pol.text)):
+                return country, True
+    except requests.RequestException:
+        pass
+    return country, None
+
+
 def slug(text):
     import re
     return re.sub(r"[^a-z0-9]+", "", strip_accents(text))[:24] or "tienda"
@@ -92,19 +127,30 @@ def main():
 
     def run(c):
         store, info = probe(c["dominio"], c.get("pokemon_only", False))
+        if store:
+            country, ships = ship_check(session(), store["url"], info["metodo"])
+            info.update(pais=country, envia_es=ships)
         return c, store, info
 
     results = {} if not only else dict(previous)
+    # where the hand-configured stores are, for the flag in the web
+    configured_info = {}
+    for st in CONFIG["stores"]:
+        country, ships = ship_check(session(), st["url"], "shopify")
+        configured_info[st["id"]] = {"pais": country, "envia_es": ships}
     with ThreadPoolExecutor(max_workers=8) as pool:
         for c, store, info in pool.map(run, cands):
             entry = {"nombre": c["nombre"], "dominio": c["dominio"], "fuente": c.get("fuente"), "revisada": now, **info}
-            if store:
+            if store and info.get("envia_es") is not True:
+                entry["descartada"] = "no consta que esté en España ni que envíe a España"
+            elif store:
                 entry["config"] = {"id": slug(c["nombre"]) + "-" + slug(c["dominio"].split(".")[0])[:6],
-                                   "name": c["nombre"], "kind": "tcg", **store}
+                                   "name": c["nombre"], "kind": "tcg", "pais": info.get("pais"), **store}
             results[c["dominio"]] = entry
             print(c["dominio"], "OK" if store else "--", info, flush=True)
     ok = sum(1 for e in results.values() if e.get("config"))
-    save_json(DATA / "descubiertas.json", {"revisado": now, "candidatas": len(results), "validas": ok, "tiendas": results})
+    save_json(DATA / "descubiertas.json", {"revisado": now, "candidatas": len(results), "validas": ok,
+                                           "configuradas": configured_info, "tiendas": results})
     print(f"{ok} tiendas válidas de {len(results)} candidatas")
 
 

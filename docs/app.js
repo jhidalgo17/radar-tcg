@@ -53,6 +53,12 @@ function setOf(g) { return g.set ? DATA.precios.sets?.[g.set] : null; }
 function setName(s, lang) { if (!s) return ""; return (lang === "es" && s.es) || s.en || s.es || s.ja || s.id; }
 function setLogo(s, lang) { if (!s) return null; return (lang === "es" && s.logo_es) || s.logo_en || s.logo_es || null; }
 function storeInfo(id) { return DATA.precios.tiendas?.[id] || { nombre: id }; }
+const EU = "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split(" ");
+function originNote(id) {
+  const p = storeInfo(id).pais;
+  if (!p || p === "ES") return "";
+  return EU.includes(p) ? ` · 🚚 desde ${p}` : ` · ✈️ desde ${p}, posibles aduanas`;
+}
 function storeUrl(id, offer) { return offer?.url || ""; }
 function liveOffers(g) { return g.offers.filter((o) => !prefs.muted.includes(o.store)); }
 function bestOf(g) { const s = liveOffers(g).filter((o) => o.available); return s.length ? s.reduce((a, b) => (b.price < a.price ? b : a)) : null; }
@@ -224,7 +230,7 @@ function openDetail(key) {
   const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || a.price - b.price).map((o) => `
     <div class="offer ${best && o === best ? "best" : ""}">
       <img src="${favicon(o.url)}" alt="" loading="lazy">
-      <span><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "✅ En stock" : "⛔ Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span></span>
+      <span><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "✅ En stock" : "⛔ Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span></span>
       <b>${eur(o.price)}</b>
       <a class="btn ${o.available ? "primary" : ""} go" href="${esc(o.url)}" target="_blank" rel="noopener">Ir ↗</a>
     </div>`).join("");

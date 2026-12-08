@@ -613,5 +613,15 @@
   "dominio": "zacatrus.es",
   "nombre": "Zacatrus",
   "fuente": "osm"
+ },
+ {
+  "dominio": "packratt.co.uk",
+  "nombre": "Packrat (Reino Unido)",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "samuraiswordtokyo.com",
+  "nombre": "Samurai Sword Tokyo (Japón)",
+  "fuente": "busqueda"
  }
 ]

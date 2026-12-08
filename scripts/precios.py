@@ -265,7 +265,10 @@ def main():
     stores = list(CONFIG["stores"])
     known = {s["id"] for s in stores}
     names = {s["name"].lower() for s in stores}
-    for entry in load_json(DATA / "descubiertas.json", {}).get("tiendas", {}).values():
+    disc = load_json(DATA / "descubiertas.json", {})
+    for st in stores:
+        st.setdefault("pais", (disc.get("configuradas", {}).get(st["id"]) or {}).get("pais") or st.get("pais"))
+    for entry in disc.get("tiendas", {}).values():
         cfg = entry.get("config")
         # the same shop can answer on two domains (.es and .com): keep it once
         if cfg and cfg["id"] not in known and cfg["name"].lower() not in names:
@@ -278,7 +281,8 @@ def main():
     if not only:
         results += awin_stores()
     for store, items, st in results:
-        status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], "url": store["url"], **st}
+        status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], "url": store["url"],
+                               "pais": store.get("pais"), **st}
         print(store["id"], st, flush=True)
         for i in items:
             found = sets.match(i["title"], i.get("hint", ""))
