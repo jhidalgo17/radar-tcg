@@ -17,16 +17,24 @@ import html
 from common import (CONFIG, DATA, SetIndex, group_offers, is_pokemon_tcg, language, load_json, parse_jsonld,
                     parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief)
 
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": CONFIG["user_agent"], "Accept-Language": "es-ES,es;q=0.9"})
-DELAY = 1.0
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+DELAY = 1.0  # between requests to the same store (stores are read in parallel)
+_local = threading.local()
+
+
+def use_store(store):
+    """Each worker thread gets its own session, always identified as the Radar TCG robot."""
+    s = requests.Session()
+    s.headers.update({"User-Agent": CONFIG["user_agent"], "Accept-Language": "es-ES,es;q=0.9"})
+    _local.session = s
 BLOCK_HINTS = re.compile(r"captcha|robot check|access denied|are you a human|cf-chl|unusual traffic", re.I)
 
 
 def get(url, **kw):
     time.sleep(DELAY)
-    r = SESSION.get(url, timeout=25, **kw)
-    return r
+    return _local.session.get(url, timeout=25, **kw)
 
 
 def try_shopify(store):
@@ -120,6 +128,7 @@ def try_search_page(store):
 
 
 def scrape(store):
+    use_store(store)
     methods = [("shopify", try_shopify), ("woocommerce", try_woocommerce), ("busqueda", try_search_page)]
     if store["kind"] == "big" and not store.get("collection"):
         methods = [("busqueda", try_search_page)]
@@ -145,10 +154,16 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     offers, status = [], {}
     only = set(sys.argv[1:])
-    for store in CONFIG["stores"]:
-        if only and store["id"] not in only:
-            continue
-        items, st = scrape(store)
+    stores = list(CONFIG["stores"])
+    known = {s["id"] for s in stores}
+    for entry in load_json(DATA / "descubiertas.json", {}).get("tiendas", {}).values():
+        if entry.get("config") and entry["config"]["id"] not in known:
+            stores.append(entry["config"])
+            known.add(entry["config"]["id"])
+    stores = [s for s in stores if not only or s["id"] in only]
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(lambda st: (st, *scrape(st)), stores))
+    for store, items, st in results:
         status[store["id"]] = {"nombre": store["name"], "tipo": store["kind"], "url": store["url"], **st}
         print(store["id"], st, flush=True)
         for i in items:

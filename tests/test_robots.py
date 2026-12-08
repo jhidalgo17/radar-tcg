@@ -204,3 +204,14 @@ def test_same_set_same_type_groups_across_wording():
     d = {"title": "Lata Mega Clefable ex (Español)", "price": 25, "available": True, "url": "d", "store": "s2", "type": "tin", "lang": "es", "set": "me06"}
     groups = group_offers([a, b, c, d])
     assert sorted(g["stores"] for g in groups) == [1, 1, 2]
+
+
+def test_discovery_slug_and_candidates():
+    import json
+    from pathlib import Path
+    from descubrir import slug
+    assert slug("Kame House Cards") == "kamehousecards"
+    cands = json.loads((Path(__file__).resolve().parent.parent / "scripts" / "candidatas.json").read_text())
+    doms = [c["dominio"] for c in cands]
+    assert len(doms) == len(set(doms)) and len(doms) > 100
+    assert all("/" not in d and " " not in d for d in doms)

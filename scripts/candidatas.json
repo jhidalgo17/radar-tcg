@@ -1,0 +1,617 @@
+[
+ {
+  "dominio": "allintcg.com",
+  "nombre": "AllInTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "bescards.com",
+  "nombre": "Bescards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cardzone.es",
+  "nombre": "CardZone",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "distritozero.es",
+  "nombre": "Distrito Zero",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elbazartcg.com",
+  "nombre": "ElBazarTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elitestoretcg.com",
+  "nombre": "Elite Store TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "empiregames.es",
+  "nombre": "Empire Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "epicdeck.es",
+  "nombre": "EpicDeck",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "iberiancollect.com",
+  "nombre": "Iberian Collect",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kamehousecards.com",
+  "nombre": "Kame House Cards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kwilytcg.com",
+  "nombre": "Kwily TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "lanavetcg.com",
+  "nombre": "La Nave TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "manatcg.com",
+  "nombre": "ManaTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cardcrack.com",
+  "nombre": "CardCrack",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "dracaugames.com",
+  "nombre": "DracauGames",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "darizard9.com",
+  "nombre": "Darizard9",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "beamcardshop.com",
+  "nombre": "Beam Card Shop",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "latiendadelascartas.es",
+  "nombre": "La Tienda de las Cartas",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "latiendadelascartas.com",
+  "nombre": "La Tienda de las Cartas",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "bimbacards.com",
+  "nombre": "Bimbacards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokedexcards.com",
+  "nombre": "PokedexCards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "metamorphcenter.com",
+  "nombre": "Metamorph Center",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tcgfusion.com",
+  "nombre": "TCG Fusion",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "jjcollection.es",
+  "nombre": "JJ Collection",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "shinyhit.com",
+  "nombre": "ShinyHit",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cardsthago.com",
+  "nombre": "Cardsthago",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokezilla.com",
+  "nombre": "Pokezilla",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokewoke.store",
+  "nombre": "Pokewoke",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cartadia.com",
+  "nombre": "Cartadia",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "arsurtcg.com",
+  "nombre": "Arsurtcg",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tigercards.es",
+  "nombre": "Tiger Cards TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "poketeam.es",
+  "nombre": "PokeTeam",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokecasetcg.com",
+  "nombre": "GloryTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elduelista.com",
+  "nombre": "El Duelista",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "dungeonmarvels.com",
+  "nombre": "Dungeon Marvels",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "collect-avenue.com",
+  "nombre": "Collect Avenue",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "metropolis-center.com",
+  "nombre": "Metrópolis Center",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "drim.es",
+  "nombre": "Drim",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "juguettos.com",
+  "nombre": "Juguettos",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "juguetilandia.com",
+  "nombre": "Juguetilandia",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "abacus.coop",
+  "nombre": "Abacus",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "dideco.es",
+  "nombre": "Dideco",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "lacasadelosjuegos.es",
+  "nombre": "La Casa de los Juegos",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "libreriaactiocomics.com",
+  "nombre": "Action Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "adachicomics.com",
+  "nombre": "Adachi Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "akiracomics.com",
+  "nombre": "Akira Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "alcarazcomics.es",
+  "nombre": "Alcaraz Cómics Librería",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "arcana-artesania.es",
+  "nombre": "Arcana",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "artijoc.com",
+  "nombre": "Artijoc",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "astoracomics.com",
+  "nombre": "Astora Cómics & Juegos",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "ateneocomics.com",
+  "nombre": "Ateneo Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "atomcomics.net",
+  "nombre": "Atom Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "avalonburgos.es",
+  "nombre": "Avalon",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "barnie.net",
+  "nombre": "Barnie",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elcorteingles.es",
+  "nombre": "Centro de Oportunidades de El Corte Inglés",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "comiccenter.es",
+  "nombre": "Comic center",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "comicstores.es",
+  "nombre": "Comic Store",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "crashcomics.com",
+  "nombre": "Crash Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "dadosycubitos.es",
+  "nombre": "Dados Cubitos",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "dashu.es",
+  "nombre": "Dashu",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "dokkacomics.es",
+  "nombre": "Dokka Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "dunecomics.es",
+  "nombre": "Dune Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elartedelcomic.com",
+  "nombre": "El Arte del Cómic",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elbosqueprohibido.com",
+  "nombre": "El Bosque Perdido",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "centroscomerciales.elcorteingles.es",
+  "nombre": "El Corte Inglés",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elenanofriki.com",
+  "nombre": "El Enano Friki",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elorcorojo.com",
+  "nombre": "El orco rojo",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "elreinlfriki.es",
+  "nombre": "El Reino Friki",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "farocomics.com",
+  "nombre": "Faro Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "fnac.es",
+  "nombre": "Fnac",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "freakmondo.com",
+  "nombre": "Freakmondo",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "frikitomiplaza.es",
+  "nombre": "Frikitomi Plaza",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "game.es",
+  "nombre": "Game",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "lamorea.com",
+  "nombre": "Game",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "genxlasrozas.es",
+  "nombre": "Game",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "gameria.es",
+  "nombre": "Gameria",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "generacionx.es",
+  "nombre": "Generación X",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "gremiodedragones.es",
+  "nombre": "Gremio de Dragones",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "greyhskullcomics.com",
+  "nombre": "Greyhskull Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "goblintrader.es",
+  "nombre": "GTS Goblin Trader Alicante",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "hipsteria.es",
+  "nombre": "Hipsteria",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "homelands.es",
+  "nombre": "Homelands",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "homoludicus-granollers.org",
+  "nombre": "Homoludicus",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "ikigaicomicstienda.com",
+  "nombre": "Ikigai Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "infinitycomics.es",
+  "nombre": "Infinity Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "magicitaca.com",
+  "nombre": "Itaca Freak Shop",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "jdejuegos.es",
+  "nombre": "J de Juegos",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "justfreak.es",
+  "nombre": "JustFreak.es",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "jupiterjuegos.com",
+  "nombre": "Júpiter juegos",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "enportadacomics.com",
+  "nombre": "Kokoro Manga",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "laorda.com",
+  "nombre": "La Orda",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "valdevegon.com",
+  "nombre": "La Tienda de Cardeña",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "ludosaurus.com",
+  "nombre": "Ludosaurus",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "ludusbelli.com",
+  "nombre": "Ludus Belli",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "manavortex.es",
+  "nombre": "Mana Vortex",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "metropoliscomics.net",
+  "nombre": "Metrópolis Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "mitesorojuegos.com",
+  "nombre": "Mi tesoro",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "miceliongames.com",
+  "nombre": "Micelion Games",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "micronvalladolid.com",
+  "nombre": "Micron",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "monteronin.com",
+  "nombre": "Monte Ronin",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "mundicomics.com",
+  "nombre": "Mundicómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "nexus-4.es",
+  "nombre": "Nexus-4",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "nivel426.com",
+  "nombre": "Nivel 426 Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "normacomics.com",
+  "nombre": "Norma Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "ociocentral.com",
+  "nombre": "Ocio Central",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "only-cards.com",
+  "nombre": "Only-Cards",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "azkabanjuegos.com",
+  "nombre": "Oz Juegos",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "padis-store.com",
+  "nombre": "Padis",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "librerias-picasso.com",
+  "nombre": "Picasso Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "picopao.com",
+  "nombre": "Pico Pao",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "replayoutletcafe.com",
+  "nombre": "Replay boardgame outlet cafe",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "santaanafriki.es",
+  "nombre": "Santa Ana Friki",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "tienda.tomosygrapas.com",
+  "nombre": "Tomos y Grapas Cómics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "topdeck.es",
+  "nombre": "Top Deck",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "totcomic.clm",
+  "nombre": "Tot Comic",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "toysrus.es",
+  "nombre": "Toys R Us",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "tpkhobbygames.com",
+  "nombre": "TPK Hobby & Games",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "vadejocs.es",
+  "nombre": "Va de Jocs",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "studiocomics.com",
+  "nombre": "Viñetas Studio Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "warlotus.com",
+  "nombre": "War Lotus",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "wargenwargames.com",
+  "nombre": "WarGen Wargames",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "wonderlandcomics.es",
+  "nombre": "Wonderland Comics",
+  "fuente": "osm"
+ },
+ {
+  "dominio": "zacatrus.es",
+  "nombre": "Zacatrus",
+  "fuente": "osm"
+ }
+]
