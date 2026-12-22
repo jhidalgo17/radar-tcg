@@ -114,7 +114,7 @@ Botón **«Cómo llegar»** con Google Maps.
 <tr>
 <td width="55%" valign="top">
 
-Cada 10 minutos el robot envía a tu canal las **novedades**, **reposiciones** y **bajadas de al menos un 5 %**. Cada aviso lleva la foto, el idioma, el precio, la tienda, la colección y un enlace directo para comprar.
+Cada 10 minutos el robot envía a tu canal las **novedades**, **reposiciones** y **bajadas de al menos un 5 %**. Solo avisa si el precio es el mejor o casi (hasta un 5 % por encima), manda un mensaje por producto y no lo repite en 3 días salvo que baje otro 5 %. Cada aviso lleva la foto, el idioma, el precio, la tienda, la colección y un enlace directo para comprar.
 
 - 💬 **Discord**: webhook de un canal.
 - ✈️ **Telegram**: bot propio.

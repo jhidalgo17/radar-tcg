@@ -133,6 +133,7 @@
       "ja"
     ],
     "bajada_minima_pct": 5,
+    "repetir_horas": 72,
     "max_mensajes": 25,
     "excluir": [
       "psa",

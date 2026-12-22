@@ -70,14 +70,16 @@ function shipCost(o) {
   if (e.gratis != null && o.price >= e.gratis) return 0;
   return e.coste ?? null;
 }
+/* a store not refreshed only counts if no other has it */
+function inStock(g) { const all = liveOffers(g).filter((o) => o.available), fresh = all.filter((o) => !o.viejo); return fresh.length ? fresh : all; }
 const total = (o) => o.price + (shipCost(o) ?? 0);
 function cheapest(offers, by) { return offers.length ? offers.reduce((a, b) => (by(b) < by(a) ? b : a)) : null; }
 /* cheapest offer on shelf price: what alerts and "chollos" are about */
-function bestPriceOf(g) { return cheapest(liveOffers(g).filter((o) => o.available), (o) => o.price); }
+function bestPriceOf(g) { return cheapest(inStock(g), (o) => o.price); }
 /* what the visitor sees: with "Sumar envío", the cheapest delivered among stores whose shipping is known */
 function bestOf(g) {
   if (!prefs.ship) return bestPriceOf(g);
-  const s = liveOffers(g).filter((o) => o.available);
+  const s = inStock(g);
   const known = s.filter((o) => shipCost(o) != null);
   return known.length ? cheapest(known, total) : cheapest(s, (o) => o.price);
 }
