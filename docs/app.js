@@ -62,7 +62,10 @@ function originNote(id) {
 }
 function storeUrl(id, offer) { return offer?.url || ""; }
 function liveOffers(g) { return g.offers.filter((o) => !prefs.muted.includes(o.store)); }
-function bestOf(g) { const s = liveOffers(g).filter((o) => o.available); return s.length ? s.reduce((a, b) => (b.price < a.price ? b : a)) : null; }
+function bestOf(g) {
+  const all = liveOffers(g).filter((o) => o.available), fresh = all.filter((o) => !o.viejo), s = fresh.length ? fresh : all; // a store not refreshed only counts if no other has it
+  return s.length ? s.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+}
 function imageOf(g) { return g.offers.find((o) => o.image)?.image || null; }
 function dealPct(g) {
   const best = bestOf(g); if (!best) return 0;
@@ -253,7 +256,7 @@ function openDetail(key) {
     <div class="offer ${best && o === best ? "best" : ""}">
       <img src="${favicon(o.url)}" alt="" loading="lazy">
       <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span></span>
-      <span class="cost"><b class="price">${eur(o.price)}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available ? `<small>+${eur(o.price - best.price)}</small>` : ""}</span>
+      <span class="cost"><b class="price">${eur(o.price)}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available && o.price > best.price ? `<small>+${eur(o.price - best.price)}</small>` : ""}</span>
       <a class="btn ${o.available ? "primary" : ""} go" href="${esc(o.url)}" target="_blank" rel="noopener">Ir ${icon("out")}</a>
     </div>`).join("");
   $("#detailBody").innerHTML = `

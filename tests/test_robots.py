@@ -328,3 +328,59 @@ def test_mega_evolution_series_name_is_not_a_mega_variant():
     groups = group_offers([o("a", "ETB Perfect Order (Español)"), o("b", "Pokémon TCG: Mega Evolution-Perfect Order Elite Trainer Box"),
                            o("a", "Equilibrio Perfecto ETB Preventa (Español)")])
     assert len(groups) == 1
+
+
+def test_guess_language_without_explicit_mark():
+    from common import guess_language
+    sv = {"es": "Llamas Obsidianas", "en": "Obsidian Flames"}
+    assert guess_language("Pokémon Booster Display ITA") == "it"
+    assert guess_language("Pokémon - Fusion Arts Booster Display - KOR") == "ko"
+    assert guess_language("Pokémon - Mega-Entwicklung Bundle - DE") == "de"
+    assert guess_language("Pokemon Booster Box Chinesisch") == "zh"
+    assert guess_language("Booster Abyss Eyes Pokémon japonais") == "ja"
+    assert guess_language("Display M1S Mega Symphonia Pokémon") == "ja"
+    assert guess_language("Caja de sobres Pokémon", "https://t.es/products/caja-de-sobres-japones") == "ja"
+    assert guess_language("Pokémon ETB Llamas Obsidianas", set_info=sv, country="ES") == "es"
+    assert guess_language("Pokemon Obsidian Flames 3-Pack Blister", set_info=sv, country="NL") == "en"
+    assert guess_language("Pokemon Obsidian Flames 3-Pack Blister", set_info=sv, country="ES") == "?"
+    assert guess_language("Caja de Entrenador Elite de Pokémon") == "es"
+    assert not is_pokemon_tcg("Protector Acrílico para Sobre Pokémon")
+    assert not is_pokemon_tcg("UniVersus Yu Yu Hakusho 24 Sobres", True)
+
+
+def test_keys_survive_regrouping_and_are_unique():
+    from common import stable_keys
+    offer = lambda url: {"url": url}
+    before = [{"key": "viejo", "offers": [offer("a"), offer("b")]}]
+    now = [{"key": "nuevo-nombre", "offers": [offer("b"), offer("a"), offer("c")]},
+           {"key": "x", "offers": [offer("d")]}, {"key": "x", "offers": [offer("e")]}]
+    assert [g["key"] for g in stable_keys(now, before)] == ["viejo", "x", "x-2"]
+    split = [{"key": "p", "offers": [offer("a")]}, {"key": "viejo", "offers": [offer("z")]}]
+    assert [g["key"] for g in stable_keys(split, before)] == ["viejo", "viejo-2"]
+
+
+def test_failed_store_keeps_offers_for_three_days():
+    from precios import keep_failed
+    prev = {"u": {"url": "u", "store": "s", "title": "Pokémon ETB", "price": 50, "available": True}}
+    status = {"s": {"ok": False, "error": "HTTP 503"}}
+    kept = keep_failed(status, prev, {"s": {"ok": True}}, "2026-12-22T10:00:00+00:00")
+    assert kept[0]["viejo"] and status["s"]["caida"] == "2026-12-22T10:00:00+00:00"
+    again = {"s": {"ok": False, "error": "HTTP 503"}}
+    assert keep_failed(again, prev, status, "2026-12-24T10:00:00+00:00") and again["s"]["caida"].startswith("2026-12-22")
+    late = {"s": {"ok": False}}
+    assert keep_failed(late, prev, again, "2026-12-26T10:00:00+00:00") == []
+
+
+def test_channel_is_not_noisy():
+    import datetime as dt
+    from alertas import quiet
+    now = dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)
+    groups = {"k": {"best": 50.0}}
+    ev = lambda price, tipo="bajada": {"key": "k", "precio": price, "tipo": tipo}
+    state = {}
+    assert quiet([ev(70, "reposicion")], groups, state, now) == []  # much cheaper elsewhere
+    assert [e["precio"] for e in quiet([ev(52), ev(50)], groups, state, now)] == [50]
+    assert quiet([ev(50, "reposicion")], groups, state, now + dt.timedelta(hours=5)) == []
+    groups["k"]["best"] = 45.0
+    assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=6))
+    assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=90))
