@@ -338,6 +338,8 @@ def test_shipping_rates_only_when_clear():
     assert read_rates(["Envío gratis desde 50 €", "Envíos gratuitos a partir de 80 €"])[0] is None  # contradicts itself
     assert read_rates(["Envío contra reembolso: gastos de envío 3 € de recargo"])[1] is None
     assert read_rates(["Envío gratis en pedidos superiores a 39,90 euros"])[0] == 39.9
+    assert read_rates(["¡ENVÍO GRATIS A CANARIAS DESDE 70 € Y A PENÍNSULA DESDE 300 €!"])[0] == 300.0
+    assert read_rates(["Si pagas con Bizum, el envío es gratis en pedidos de más de 200 €"])[0] is None
     home = '<a href="/pages/envios">Envíos</a><a href="https://otra.es/envios">x</a><a href="/carta">Carta</a>'
     assert shipping_links(home, "https://www.tienda.es") == ["https://www.tienda.es/pages/envios"]
 

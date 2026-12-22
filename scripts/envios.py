@@ -23,6 +23,8 @@ FROM = re.compile(r"(?:a partir de|desde|superior(?:es)? (?:a|de|los)|m[aá]s de
 ELSEWHERE = re.compile(r"portugal|francia|alemania|italia|internacional|canarias|ceuta|melilla|europa|resto de|balear", re.I)
 MAINLAND = re.compile(r"pen[ií]nsula", re.I)
 COST = re.compile(r"(?:(?:gastos|coste|costes|precio|tarifa) de env[ií]o|env[ií]o (?:est[aá]ndar|ordinario|peninsular|a (?:la )?pen[ií]nsula))[^.€\d]{0,60}" + AMOUNT, re.I)
+# a threshold that only applies under a condition is not the store's general one
+CONDITIONAL = re.compile(r"si pagas|bizum|transferencia|acumulad|socios|suscri|c[oó]digo|cup[oó]n", re.I)
 NOT_A_RATE = re.compile(r"contra ?reembolso|devoluci|urgente|express|24 ?h|seguro|recargo|punto de recogida", re.I)
 LINK = re.compile(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', re.I | re.S)
 ABOUT_SHIPPING = re.compile(r"env[ií]o|shipping|entrega|portes", re.I)
@@ -46,11 +48,13 @@ def read_rates(sentences):
     """(free_from, cost, evidence) from shipping sentences. None where unknown or contradictory."""
     free, cost, proof = set(), set(), {}
     for s in sentences:
-        if len(s) > 400 or not SHIP.search(s) or (ELSEWHERE.search(s) and not MAINLAND.search(s)):
+        if len(s) > 400 or not SHIP.search(s) or CONDITIONAL.search(s) or (ELSEWHERE.search(s) and not MAINLAND.search(s)):
             continue
         if FREE.search(s):
-            m = FROM.search(s)
-            # "Península 60 €, Baleares 100 €": the first amount belongs to the mainland
+            found, mainland = list(FROM.finditer(s)), MAINLAND.search(s)
+            # "Canarias desde 70 € y Península desde 300 €": the amount after "península" is the mainland one;
+            # "60 € a península, 100 € a Baleares": otherwise the first
+            m = next((x for x in found if mainland and x.start() >= mainland.start()), found[0] if found else None)
             if m and 5 <= number(m) <= 500:
                 free.add(number(m))
                 proof.setdefault("gratis", s)
