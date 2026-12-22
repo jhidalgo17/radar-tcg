@@ -14,8 +14,9 @@ import requests
 
 import html
 
-from common import (CONFIG, DATA, SetIndex, group_offers, is_pokemon_tcg, language, load_json, parse_jsonld,
-                    parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief)
+from common import (CONFIG, DATA, SetIndex, group_offers, guess_language, is_pokemon_tcg, language, load_json, parse_jsonld,
+                    parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief,
+                    stable_keys)
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -32,9 +33,28 @@ def use_store(store):
 BLOCK_HINTS = re.compile(r"captcha|robot check|access denied|are you a human|cf-chl|unusual traffic", re.I)
 
 
+class Unavailable(RuntimeError):
+    """The store stopped answering half way: a partial catalogue would look like products vanishing."""
+
+
 def get(url, **kw):
-    time.sleep(DELAY)
-    return _local.session.get(url, timeout=25, **kw)
+    """GET with one retry for the usual hiccups (dropped connection, rate limit, server error)."""
+    for attempt in (1, 2):
+        time.sleep(DELAY if attempt == 1 else DELAY * 5)
+        try:
+            r = _local.session.get(url, timeout=25, **kw)
+        except requests.ConnectionError:
+            if attempt == 2:
+                raise
+            continue
+        if r.status_code != 429 and r.status_code < 500:
+            break
+    return r
+
+
+def check_partial(r, found):
+    if found and (r.status_code == 429 or r.status_code >= 500):
+        raise Unavailable(f"HTTP {r.status_code} a mitad de catálogo")
 
 
 def try_shopify(store):
@@ -42,6 +62,7 @@ def try_shopify(store):
     base = store["url"].rstrip("/") + (f"/collections/{store['collection']}" if store.get("collection") else "")
     while page <= 40:
         r = get(f"{base}/products.json", params={"limit": 250, "page": page})
+        check_partial(r, found)
         if r.status_code != 200 or "json" not in r.headers.get("content-type", ""):
             return None if page == 1 else found
         items = parse_shopify(r.json(), store["url"])
@@ -59,6 +80,7 @@ def try_woocommerce(store):
         while page <= 10:
             r = get(f"{store['url'].rstrip('/')}/wp-json/wc/store/v1/products",
                     params={"search": term, "per_page": 100, "page": page})
+            check_partial(r, found)
             if r.status_code != 200 or "json" not in r.headers.get("content-type", ""):
                 return None if not found and page == 1 else found
             items = parse_woocommerce(r.json())
@@ -151,6 +173,7 @@ def try_categories(store):
     for cat in store["categorias"]:
         for page in range(1, 16):
             r = get(cat, params={"page": page} if page > 1 else None)
+            check_partial(r, found)
             if r.status_code != 200:
                 if not found:
                     raise RuntimeError(f"HTTP {r.status_code}")
@@ -296,6 +319,7 @@ def try_reader(store):
         if not url:
             break
         r = get(url)
+        check_partial(r, found)
         if r.status_code != 200:
             if not found:
                 raise RuntimeError(f"HTTP {r.status_code}")
@@ -339,6 +363,9 @@ def scrape(store):
     for name, fn in methods:
         try:
             items = fn(store)
+        except Unavailable as exc:
+            last_error = str(exc)
+            break
         except Exception as exc:  # noqa: BLE001 - one store must never break the run
             last_error = str(exc)[:120]
             continue
@@ -350,6 +377,26 @@ def scrape(store):
             return items, {"ok": True, "metodo": name, "productos": len(items)}
         last_error = f"{name}: 0 productos de Pokémon TCG"
     return [], {"ok": False, "error": last_error}
+
+
+KEEP_HOURS = 72
+
+
+def keep_failed(status, prev_offers, prev_status, now):
+    """A store that fails keeps its previous offers (marked `viejo`) for up to KEEP_HOURS."""
+    kept = []
+    for sid, st in status.items():
+        mine = [o for o in prev_offers.values() if o["store"] == sid]
+        if st["ok"] or not mine:
+            continue
+        since = prev_status.get(sid, {}).get("caida") or now
+        if dt.datetime.fromisoformat(now) - dt.datetime.fromisoformat(since) > dt.timedelta(hours=KEEP_HOURS):
+            continue
+        kept += [dict(o, viejo=True, type=o.get("type") or product_type(o["title"]),
+                      lang=o.get("lang") or language(o["title"]), set=o.get("set")) for o in mine]
+        st["caida"] = since
+        st["error"] = f"{st.get('error', '')} (se muestran los datos anteriores)".strip()
+    return kept
 
 
 def main():
@@ -382,23 +429,17 @@ def main():
         for i in items:
             found = sets.match(i["title"], i.get("hint", ""))
             offers.append({**i, "store": store["id"], "type": product_type(f"{i['title']} {i.get('hint', '')}"),
-                           "lang": language(i["title"]), "set": found["id"] if found else None})
+                           "lang": guess_language(i["title"], i.get("url") or "", found, store.get("pais")),
+                           "set": found["id"] if found else None})
 
     prev_data = load_json(DATA / "precios.json", {})
     prev_offers = {o["url"]: o for g in prev_data.get("grupos", []) for o in g["offers"]}
-    prev_status = prev_data.get("tiendas", {})
-    # A store that worked last time but failed now keeps its previous offers (marked as not refreshed),
-    # so a temporary block does not look like products vanishing and coming back.
-    for sid, st in status.items():
-        if not st["ok"] and prev_status.get(sid, {}).get("ok"):
-            kept = [dict(o, viejo=True, type=o.get("type") or product_type(o["title"]),
-                         lang=o.get("lang") or language(o["title"]), set=o.get("set"))
-                    for o in prev_offers.values() if o["store"] == sid]
-            offers += kept
-            st["error"] = f"{st.get('error', '')} (se muestran los datos anteriores)".strip()
+    tracked = {o["store"] for o in prev_offers.values()}
+    offers += keep_failed(status, prev_offers, prev_data.get("tiendas", {}), now)
 
     overrides = load_json(DATA / "agrupar.json", {})
-    groups = group_offers(offers, overrides=overrides)
+    groups = stable_keys(group_offers(offers, overrides=overrides), prev_data.get("grupos", []),
+                         forced=set(overrides.values()))
     seen = load_json(DATA / "vistos.json", {})
     history = load_json(DATA / "historial.json", {})
     today = now[:10]
@@ -419,7 +460,7 @@ def main():
             old = prev_offers.get(o["url"])
             base = {"key": g["key"], "tienda": o["store"], "url": o["url"], "precio": o["price"]}
             if old is None:
-                if prev_status.get(o["store"], {}).get("ok"):  # store was already tracked: real new listing
+                if o["store"] in tracked:  # store was already tracked: real new listing
                     changes.append({**base, "tipo": "nuevo", "disponible": o["available"]})
             elif o["available"] and not old.get("available"):
                 changes.append({**base, "tipo": "reposicion"})

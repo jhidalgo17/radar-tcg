@@ -6,6 +6,7 @@
    (the web pre-fills it): a price limit and/or restock for one product.
 Channel secrets never live in the repo (see notify.py).
 """
+import datetime as dt
 import os
 import re
 
@@ -55,7 +56,7 @@ def due(alert, group, state):
 def event_for(group, offer, kind, sets, stores, **extra):
     set_info = sets.get(group.get("set") or "", {})
     set_name = (set_info.get("es") if group["lang"] in ("es", "lat") else None) or set_info.get("en") or set_info.get("es")
-    return {"tipo": kind, "nombre": group["name"], "precio": offer["price"], "url": offer["url"],
+    return {"tipo": kind, "key": group.get("key"), "nombre": group["name"], "precio": offer["price"], "url": offer["url"],
             "imagen": offer.get("image") or set_info.get("logo_es") or set_info.get("logo_en"),
             "tienda_nombre": stores.get(offer["store"], {}).get("nombre", offer["store"]),
             "lang": group["lang"], "set_nombre": set_name, **extra}
@@ -83,6 +84,36 @@ def feed_events(precios, cambios):
     return out
 
 
+PRIORITY = {"reposicion": 0, "nuevo": 1, "bajada": 2}
+
+
+def quiet(events, groups, state, now):
+    """Cut the channel noise: one message per product, only for (nearly) the best price, and no repeats.
+
+    `state` remembers what was last sent for each product; it is announced again within `repetir_horas`
+    only if it is cheaper by at least the minimum drop.
+    """
+    cfg = CONFIG.get("avisos", {})
+    drop = cfg.get("bajada_minima_pct", 5) / 100
+    window = dt.timedelta(hours=cfg.get("repetir_horas", 72))
+    for key in [k for k, v in state.items() if now - dt.datetime.fromisoformat(v["fecha"]) > window]:
+        del state[key]
+    best_of_run = {}
+    for ev in events:
+        best = groups[ev["key"]].get("best")
+        if best is not None and ev["precio"] > best * (1 + drop):
+            continue  # another store already sells it clearly cheaper: not news
+        if ev["key"] not in best_of_run or ev["precio"] < best_of_run[ev["key"]]["precio"]:
+            best_of_run[ev["key"]] = ev
+    out = []
+    for key, ev in best_of_run.items():
+        if key in state and ev["precio"] > state[key]["precio"] * (1 - drop):
+            continue
+        state[key] = {"precio": ev["precio"], "fecha": now.isoformat()}
+        out.append(ev)
+    return sorted(out, key=lambda e: PRIORITY.get(e["tipo"], 3))
+
+
 def main():
     active = notify.channels()
     if not any(active.values()):
@@ -100,12 +131,16 @@ def main():
         print("Mensaje de prueba enviado")
     limit = CONFIG.get("avisos", {}).get("max_mensajes", 25)
 
-    events = feed_events(precios, cambios)
+    groups = {g["key"]: g for g in precios.get("grupos", [])}
+    sent = load_json(DATA / "avisos.json", {})
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    events = quiet(feed_events(precios, cambios), groups, sent.setdefault("canal", {}), now)
     for ev in events[:limit]:
         notify.send(ev)
     if len(events) > limit:
         notify.send_text(f"Radar TCG: {len(events) - limit} cambios más. Míralos en "
                          f"https://{CONFIG['owner']}.github.io/{CONFIG['repo']}/#alertas")
+    save_json(DATA / "avisos.json", sent)
     print(len(events), "avisos del canal general")
 
     token = os.environ.get("GITHUB_TOKEN")
@@ -117,8 +152,6 @@ def main():
     r.raise_for_status()
     alerts = [parse_alert(i) for i in r.json()
               if i.get("user", {}).get("login", "").lower() == CONFIG["owner"].lower() and "pull_request" not in i]
-    groups = {g["key"]: g for g in precios.get("grupos", [])}
-    sent = load_json(DATA / "avisos.json", {})
     for alert in alerts:
         group = groups.get(alert["key"])
         if not group:

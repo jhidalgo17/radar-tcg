@@ -20,6 +20,7 @@ def strip_accents(text):
 EXCLUDE = re.compile(
     r"peluche|plush|figura|funko|lego|mega construx|camiseta|taza|mochila|puzzle|"
     r"nintendo switch|videojuego|amiibo|llavero|gorra|calcetin|disfraz|"
+    r"protector|acrilic|metacrilato|acrylic|cartas deportivas|sport cards|"
     r"fundas?\b|sleeves|toploader|binder|carpeta|album|archivador|deck ?box|tapete|playmat|dados?\b",
 )
 TCG_HINT = re.compile(
@@ -47,13 +48,13 @@ TYPE_LABELS = {
 
 LANGS = [
     ("lat", r"latino|latam|latinoamerica|\blat\b|[(\[]\s*lat\s*[)\]]|mexic"),  # Latin American Spanish: another print run
-    ("ja", r"japones|japonesa|japanese|\bjp\b|\bjap\b|\bjpn\b|japon\b"),
-    ("ko", r"coreano|korean|\bkr\b"),
-    ("zh", r"chino|chinese|\bcn\b|s-chinese|t-chinese"),
-    ("en", r"ingles|english|\beng\b|[(\[]\s*en\s*[)\]]|\ben\s*$"),
-    ("fr", r"frances|french|francais|[(\[]\s*fr\s*[)\]]"),
-    ("it", r"italiano|italian|[(\[]\s*it\s*[)\]]"),
-    ("de", r"aleman|german|deutsch|\bde\b(?= ?\))"),
+    ("ja", r"japones|japonesa|japanese|japonais|japanisch|\bjapans\b|giapponese|\bjp\b|\bjap\b|\bjpn\b|japon\b"),
+    ("ko", r"coreana?|coreano|korean|coreen|koreanisch|\bkr\b|\bkor\b"),
+    ("zh", r"chino|chinese|chinois|chinesisch|\bcinese\b|\bcn\b|\bchn\b|s-chinese|t-chinese|[(\[]\s*ch\s*[)\]]"),
+    ("en", r"ingles|inglese|english|englisch|\bengels\b|\beng\b|[(\[]\s*en\s*[)\]]|\ben\s*$"),
+    ("fr", r"frances|french|francais|[(\[]\s*fr\s*[)\]]|-\s*fr\s*$"),
+    ("it", r"italiano|italian|\bita\b|[(\[]\s*it\s*[)\]]|-\s*it\s*$"),
+    ("de", r"aleman|german|deutsch|\bde\b(?= ?\))|-\s*de\s*$"),
     ("pt", r"portugues|portuguese|\bpt\b"),
     ("es", r"espanol|castellano|spanish|[(\[]\s*es\s*[)\]]|\bes\s*$|\besp\b"),
 ]
@@ -62,7 +63,7 @@ LANGS = [
 OTHER_GAMES = re.compile(
     r"yu-?gi-?oh|one piece|magic|mtg\b|lorcana|dragon ball|digimon|union arena|flesh (and|&) blood|"
     r"star wars unlimited|riftbound|weiss|vanguard|naruto|gundam|altered|sorcery|metazoo|grand archive|"
-    r"final fantasy|\bopus\b|battle spirits|shadowverse|hololive|duel masters"
+    r"final fantasy|\bopus\b|battle spirits|shadowverse|hololive|duel masters|universus|yu yu hakusho|\bop\d{2}-\d{3}\b"
 )
 SINGLES = re.compile(r"\b\d{1,3}/\d{2,3}\b|\bpsa ?\d|\bcgc\b|\bbgs\b|graded|gradead|slab|\bsar\b|\bsir\b|full art")
 
@@ -90,6 +91,46 @@ SPANISH_WORDING = re.compile(
     r"sobres? de mejora|juego de cartas coleccionables|baraja|caja de entrenador|megaevolucion|escarlata y purpura|"
     r"espada y escudo|coleccion (premium|especial|de)|blister de|lata de|estuche|mazo de combate"
 )
+
+
+# Product wording that only one language uses, for titles without a language mark
+WORDING = [
+    ("es", SPANISH_WORDING),
+    ("de", re.compile(r"entwicklung|kollektion|karmesin|sammelkarten|top-trainer")),
+    ("fr", re.compile(r"\bcoffret|dresseur|ecarlate|\bpokebox\b")),
+    ("it", re.compile(r"\bbustin[ae]\b|collezione|scarlatto|megaevoluzione|allenatore")),
+]
+# Set codes that only Japanese releases use (SV3a, M1S, M5, S12a…)
+JAPANESE_CODE = re.compile(r"\b(sv\d{1,2}[akmsvlbw]|s\d{1,2}[aw]|m1[ls]|m[2-6]a?)\b")
+# Stores in these countries write in their own language what is in that language; unmarked English names are English
+ENGLISH_BY_DEFAULT = {"NL", "DE", "GB", "PT", "BE", "AT", "DK", "SE", "FI", "PL", "IE", "US"}
+
+
+def plain(text):
+    return " " + re.sub(r"[^a-z0-9]+", " ", strip_accents(html.unescape(text or ""))).strip() + " "
+
+
+def guess_language(title, url="", set_info=None, country=None):
+    """Language of an offer: explicit mark (title, then URL), wording, set name, set code, store country."""
+    lang = language(title)
+    if lang != "?":
+        return lang
+    lang = language(re.sub(r"[-_]+", " ", url.split("?")[0].rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")))
+    if lang != "?":
+        return lang
+    t = strip_accents(title)
+    for key, rx in WORDING:
+        if rx.search(t):
+            return key
+    names = {k: plain((set_info or {}).get(k)) for k in ("es", "en")}
+    text = plain(title)
+    if names["es"].strip() and names["es"] != names["en"] and names["es"] in text:
+        return "es"
+    if JAPANESE_CODE.search(t):
+        return "ja"
+    if country in ENGLISH_BY_DEFAULT and ((names["en"].strip() and names["en"] in text) or "elite trainer" in t):
+        return "en"
+    return "?"
 
 
 def language(title, default="?"):
@@ -211,7 +252,7 @@ def group_offers(offers, threshold=None, overrides=None):
                        "poke": poke, "var": var})
     out = []
     for g in groups:
-        offs = sorted(g["offers"], key=lambda o: (not o["available"], o["price"]))
+        offs = sorted(g["offers"], key=lambda o: (not o["available"], bool(o.get("viejo")), o["price"]))
         name = min((o["title"] for o in offs), key=len)
         in_stock = [o for o in offs if o["available"]]
         set_id = next((o.get("set") for o in offs if o.get("set")), None)
@@ -222,6 +263,42 @@ def group_offers(offers, threshold=None, overrides=None):
             "offers": offs,
         })
     return sorted(out, key=lambda g: (g["best"] is None, -g["stores"], g["name"]))
+
+
+def stable_keys(groups, previous, forced=()):
+    """Keep each product's key across runs, so its history and alerts survive.
+
+    A group takes the key that most of its offers had last time (biggest claim first). Keys are unique:
+    a second group with the same computed key gets a suffix. `forced` keys (manual grouping) never change.
+    """
+    before = {o["url"]: g["key"] for g in previous for o in g["offers"]}
+    claims = []
+    for i, g in enumerate(groups):
+        votes = {}
+        for o in g["offers"]:
+            key = before.get(o["url"])
+            if key:
+                votes[key] = votes.get(key, 0) + 1
+        claims += [(-n, key != g["key"], key, i) for key, n in votes.items()]
+    taken, done = set(), set()
+    for i, g in enumerate(groups):
+        if g["key"] in forced:
+            taken.add(g["key"])
+            done.add(i)
+    for _, _, key, i in sorted(claims):
+        if i not in done and key not in taken:
+            groups[i]["key"] = key
+            taken.add(key)
+            done.add(i)
+    for i, g in enumerate(groups):
+        if i in done:
+            continue
+        key, n = g["key"], 2
+        while key in taken:
+            key, n = f"{g['key']}-{n}", n + 1
+        g["key"] = key
+        taken.add(key)
+    return groups
 
 
 def slug(text):
