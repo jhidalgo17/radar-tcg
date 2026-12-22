@@ -8,6 +8,7 @@ import datetime as dt
 import html
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib import robotparser
 from urllib.parse import urljoin, urlparse
 
@@ -121,14 +122,18 @@ def main():
     previous = load_json(DATA / "envios.json", {}).get("tiendas", {})
     today = dt.date.today().isoformat()
     out = {}
-    for sid, st in sorted(stores.items()):
-        if st.get("pais") != "ES" or not st.get("url"):
-            continue
+    def read(item):
+        sid, st = item
         try:
-            found = probe(st["url"].rstrip("/"))
+            return sid, probe(st["url"].rstrip("/"))
         except requests.RequestException as exc:
-            found = None
             print(sid, "sin respuesta:", str(exc)[:80])
+            return sid, None
+
+    spanish = [(sid, st) for sid, st in sorted(stores.items()) if st.get("pais") == "ES" and st.get("url")]
+    with ThreadPoolExecutor(max_workers=10) as pool:  # one worker per store, so each shop sees one request a second
+        results = list(pool.map(read, spanish))
+    for sid, found in results:
         if found is None:  # could not read it today: keep what we knew, with its old date
             if sid in previous:
                 out[sid] = previous[sid]
