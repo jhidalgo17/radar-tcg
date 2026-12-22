@@ -76,12 +76,11 @@ const total = (o) => o.price + (shipCost(o) ?? 0);
 function cheapest(offers, by) { return offers.length ? offers.reduce((a, b) => (by(b) < by(a) ? b : a)) : null; }
 /* cheapest offer on shelf price: what alerts and "chollos" are about */
 function bestPriceOf(g) { return cheapest(inStock(g), (o) => o.price); }
-/* what the visitor sees: with "Sumar envío", the cheapest delivered among stores whose shipping is known */
+/* what the visitor sees: with "Sumar envío", delivered price where the store says it, shelf price (and
+   a note) where it does not, so an unpublished rate never hides a cheaper offer. Ties go to the known one. */
 function bestOf(g) {
   if (!prefs.ship) return bestPriceOf(g);
-  const s = inStock(g);
-  const known = s.filter((o) => shipCost(o) != null);
-  return known.length ? cheapest(known, total) : cheapest(s, (o) => o.price);
+  return cheapest(inStock(g), (o) => total(o) + (shipCost(o) == null ? 0.001 : 0));
 }
 function shipNote(o) {
   const e = shipInfo(o.store), c = shipCost(o);
@@ -189,8 +188,7 @@ function filtered() {
     if (excl.some((w) => t.includes(w))) return false;
     return q.every((w) => t.includes(w));
   });
-  // with shipping, products whose delivered price is unknown go after the known ones
-  const price = (g) => { const b = bestOf(g); return !b ? 1e9 : !prefs.ship ? b.price : shipCost(b) == null ? 1e6 + b.price : total(b); };
+  const price = (g) => { const b = bestOf(g); return !b ? 1e9 : prefs.ship ? total(b) : b.price; };
   const cmp = {
     precio: (a, b) => price(a) - price(b),
     recientes: (a, b) => (b.visto || "").localeCompare(a.visto || "") || price(a) - price(b),
@@ -282,11 +280,11 @@ function openDetail(key) {
   const s = setOf(g), logo = setLogo(s, g.lang), best = bestOf(g);
   const known = (o) => !prefs.ship || shipCost(o) != null;
   const value = (o) => (prefs.ship ? total(o) : o.price);
-  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || (known(b) - known(a)) || value(a) - value(b)).map((o) => `
+  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || value(a) - value(b) || (known(b) - known(a))).map((o) => `
     <div class="offer ${best && o === best ? "best" : ""}">
       <img src="${favicon(o.url)}" alt="" loading="lazy">
       <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span><br><span class="small muted ship">${shipNote(o)}${shipInfo(o.store)?.fuente ? ` · <a href="${esc(shipInfo(o.store).fuente)}" target="_blank" rel="noopener" title="${esc(shipInfo(o.store).texto || "")}">según su web</a>` : ""}</span></span>
-      <span class="cost"><b class="price">${eur(value(o))}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available && known(o) && value(o) > value(best) ? `<small>+${eur(value(o) - value(best))}</small>` : ""}</span>
+      <span class="cost"><b class="price">${eur(value(o))}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available && value(o) > value(best) ? `<small>+${eur(value(o) - value(best))}</small>` : ""}</span>
       <a class="btn ${o.available ? "primary" : ""} go" href="${esc(o.url)}" target="_blank" rel="noopener">Ir ${icon("out")}</a>
     </div>`).join("");
   $("#detailBody").innerHTML = `
