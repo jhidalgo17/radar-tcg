@@ -101,6 +101,11 @@ Botón **«Cómo llegar»** con Google Maps.
 </tr>
 </table>
 
+### 🚚 Precio con envío y 🃏 coste de tu mazo
+
+- **Sumar envío**: ordena por el precio puesto en casa. El robot lee los gastos y el mínimo de envío gratis de la web de cada tienda española y los enlaza; si no lo dicen claro, pone «envío sin datos». Correcciones a mano en `scripts/envios_extra.json` (`{"id-tienda": {"gratis": 60, "coste": 4.95, "fuente": "…"}}`).
+- **Mazo**: pega la lista de Limitless o Pokémon TCG Live y verás lo que cuesta (y lo que te falta) con la tendencia de Cardmarket, vía [TCGdex](https://tcgdex.dev).
+
 ---
 
 ## 📣 Avisos en Discord y Telegram
@@ -155,6 +160,7 @@ flowchart LR
 | 📣 `alertas.py` | tras los precios | Envía el canal general y las alertas personales |
 | 🔭 `descubrir.py` | domingos | Prueba unas 230 tiendas candidatas: plataforma, si venden Pokémon y si envían a España |
 | 🗂️ `sets.py` | lunes | Sets y series de TCGdex en español, inglés y japonés |
+| 🚚 `envios.py` | lunes | Gastos de envío y mínimo gratis de cada tienda española |
 | 🗺️ `tiendas.py` | lunes | Tiendas del mapa: OpenStreetMap más torneos y CP verificados a mano |
 | 🖼️ `readme_imagenes.py` | lunes | Rehace las capturas y el banner de esta página con datos reales |
 

@@ -5,11 +5,11 @@ on:
     # every 15 min, away from the top of the hour (GitHub delays or drops runs at busy times);
     # for exact timing, an external free cron (cron-job.org) can call workflow_dispatch
     - cron: "7,22,37,52 * * * *"
-    - cron: "41 3 * * 1"     # tiendas del mapa y sets, los lunes
+    - cron: "41 3 * * 1"     # tiendas del mapa, sets y envíos, los lunes
   workflow_dispatch:
     inputs:
       tiendas:
-        description: "Actualizar también el mapa de tiendas y los sets"
+        description: "Actualizar también el mapa de tiendas, los sets y los envíos"
         type: boolean
         default: false
       prueba:
@@ -46,6 +46,10 @@ jobs:
       - name: Tiendas del mapa
         if: github.event.schedule == '41 3 * * 1' || inputs.tiendas
         run: python scripts/tiendas.py
+      - name: Gastos de envío
+        if: github.event.schedule == '41 3 * * 1' || inputs.tiendas
+        continue-on-error: true
+        run: python scripts/envios.py
       - name: Avisos (Telegram, Discord, ntfy)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

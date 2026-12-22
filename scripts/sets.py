@@ -18,6 +18,23 @@ def get(path):
     return r.json()
 
 
+def add_codes(sets, previous, fetch=get):
+    """Deck lists name sets by their printed code (OBF, TWM…): only the set detail has it."""
+    known = {s["id"]: s["abbr"] for s in previous if s.get("abbr")}
+    for s in sets:
+        if s["serie"] == "ja":
+            continue
+        if s["id"] not in known:
+            try:
+                detail = fetch(f"/en/sets/{s['id']}")
+            except requests.RequestException:
+                continue
+            codes = [(detail.get("abbreviation") or {}).get("official"), detail.get("tcgOnline")]
+            known[s["id"]] = [c for c in dict.fromkeys(codes) if c]
+        if known[s["id"]]:
+            s["abbr"] = known[s["id"]]
+
+
 def main():
     previous = load_json(DATA / "sets.json", {"sets": []})
     try:
@@ -60,6 +77,7 @@ def main():
     except requests.RequestException as exc:
         print("sets japoneses no disponibles:", exc)
     out = sorted(sets.values(), key=lambda s: s["order"])
+    add_codes(out, previous.get("sets", []))
     if len(out) < len(previous.get("sets", [])) * 0.8:
         print("Respuesta incompleta de TCGdex: se mantienen los sets anteriores")
         return

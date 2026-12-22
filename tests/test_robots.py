@@ -328,3 +328,39 @@ def test_mega_evolution_series_name_is_not_a_mega_variant():
     groups = group_offers([o("a", "ETB Perfect Order (Español)"), o("b", "Pokémon TCG: Mega Evolution-Perfect Order Elite Trainer Box"),
                            o("a", "Equilibrio Perfecto ETB Preventa (Español)")])
     assert len(groups) == 1
+
+
+def test_shipping_rates_only_when_clear():
+    from envios import read_rates, shipping_links, text_of
+    page = "<p>Envío gratis a partir de 60€ en Península.</p><p>Gastos de envío: 4,95 €</p><p>Envíos gratis a Portugal desde 90 €</p>"
+    free, cost, proof = read_rates(text_of(page))
+    assert (free, cost) == (60.0, 4.95) and "60" in proof
+    assert read_rates(["Envío gratis desde 50 €", "Envíos gratuitos a partir de 80 €"])[0] is None  # contradicts itself
+    assert read_rates(["Envío contra reembolso: gastos de envío 3 € de recargo"])[1] is None
+    assert read_rates(["Envío gratis en pedidos superiores a 39,90 euros"])[0] == 39.9
+    home = '<a href="/pages/envios">Envíos</a><a href="https://otra.es/envios">x</a><a href="/carta">Carta</a>'
+    assert shipping_links(home, "https://www.tienda.es") == ["https://www.tienda.es/pages/envios"]
+
+
+def test_official_leagues_join_the_map():
+    from tiendas import apply_extras
+    base = {"direccion": "", "web": "", "torneos": {}, "cp": None, "categoria": "especializada"}
+    stores = {"a": {**base, "id": "a", "nombre": "Va de Jocs", "lat": 41.5516, "lon": 2.4398},
+              "b": {**base, "id": "b", "nombre": "Otra Cosa", "lat": 41.4000, "lon": 2.1000}}
+    extras = [{"nombre": "Va de Jocs", "lat": 41.5517, "lon": 2.4399, "liga": True, "cp": True},
+              {"nombre": "Lorcanos", "direccion": "Carrer X, Badalona", "liga": True}]
+    apply_extras(stores, extras, locate=lambda _: (41.45, 2.24))
+    assert stores["a"]["liga"] and stores["a"]["cp"] and not stores["b"].get("liga")
+    assert stores["extra-lorcanos"]["lat"] == 41.45
+
+
+def test_set_codes_are_fetched_once():
+    from sets import add_codes
+    asked = []
+
+    def fetch(path):
+        asked.append(path)
+        return {"abbreviation": {"official": "OBF"}, "tcgOnline": "OBF"}
+    sets = [{"id": "sv03", "serie": "sv"}, {"id": "sv01", "serie": "sv"}, {"id": "SV1a", "serie": "ja"}]
+    add_codes(sets, [{"id": "sv01", "abbr": ["SVI"]}], fetch)
+    assert asked == ["/en/sets/sv03"] and sets[0]["abbr"] == ["OBF"] and sets[1]["abbr"] == ["SVI"]

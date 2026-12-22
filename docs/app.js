@@ -36,9 +36,9 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
-let DATA = { precios: { grupos: [], tiendas: {}, sets: {} }, historial: {}, cambios: { cambios: [] }, tiendas: { tiendas: [] }, estado: {} };
+let DATA = { envios: { tiendas: {} }, precios: { grupos: [], tiendas: {}, sets: {} }, historial: {}, cambios: { cambios: [] }, tiendas: { tiendas: [] }, estado: {} };
 let alerts = store.get("radar.alerts", []);
-let prefs = Object.assign({ lang: "es", type: "", set: "", store: "", sort: "precio", stock: true, deal: false, exclude: "", muted: [] }, store.get("radar.prefs", {}));
+let prefs = Object.assign({ lang: "es", type: "", set: "", store: "", sort: "precio", stock: true, deal: false, ship: false, exclude: "", muted: [] }, store.get("radar.prefs", {}));
 let byKey = {};
 const savePrefs = () => store.set("radar.prefs", prefs);
 
@@ -62,10 +62,35 @@ function originNote(id) {
 }
 function storeUrl(id, offer) { return offer?.url || ""; }
 function liveOffers(g) { return g.offers.filter((o) => !prefs.muted.includes(o.store)); }
-function bestOf(g) { const s = liveOffers(g).filter((o) => o.available); return s.length ? s.reduce((a, b) => (b.price < a.price ? b : a)) : null; }
+/* shipping: null when the store does not say clearly */
+function shipInfo(id) { return DATA.envios.tiendas?.[id] || null; }
+function shipCost(o) {
+  const e = shipInfo(o.store);
+  if (!e) return null;
+  if (e.gratis != null && o.price >= e.gratis) return 0;
+  return e.coste ?? null;
+}
+const total = (o) => o.price + (shipCost(o) ?? 0);
+function cheapest(offers, by) { return offers.length ? offers.reduce((a, b) => (by(b) < by(a) ? b : a)) : null; }
+/* cheapest offer on shelf price: what alerts and "chollos" are about */
+function bestPriceOf(g) { return cheapest(liveOffers(g).filter((o) => o.available), (o) => o.price); }
+/* what the visitor sees: with "Sumar envío", the cheapest delivered among stores whose shipping is known */
+function bestOf(g) {
+  if (!prefs.ship) return bestPriceOf(g);
+  const s = liveOffers(g).filter((o) => o.available);
+  const known = s.filter((o) => shipCost(o) != null);
+  return known.length ? cheapest(known, total) : cheapest(s, (o) => o.price);
+}
+function shipNote(o) {
+  const e = shipInfo(o.store), c = shipCost(o);
+  if (c === 0) return "envío gratis";
+  const free = e?.gratis != null ? `gratis desde ${eur(e.gratis)}` : "";
+  if (c != null) return [`+${eur(c)} envío`, free].filter(Boolean).join(", ");
+  return free || "envío sin datos";
+}
 function imageOf(g) { return g.offers.find((o) => o.image)?.image || null; }
 function dealPct(g) {
-  const best = bestOf(g); if (!best) return 0;
+  const best = bestPriceOf(g); if (!best) return 0;
   const others = liveOffers(g).filter((o) => o.available && o !== best).map((o) => o.price);
   const hist = (DATA.historial[g.key] || []).slice(-30).map((p) => p[1]);
   const ref = others.length ? others.reduce((a, b) => a + b, 0) / others.length : hist.length >= 3 ? hist.reduce((a, b) => a + b, 0) / hist.length : null;
@@ -127,6 +152,7 @@ function renderChips() {
   const s = DATA.precios.sets?.[prefs.set];
   const logo = setLogo(s, prefs.lang || "es");
   $("#setPickLabel").innerHTML = s ? `${logo ? `<img src="${esc(logo)}" alt="">` : ""}${esc(setName(s, prefs.lang || "es"))}` : `${icon("cards")} Todas las colecciones`;
+  $("#fShip").checked = prefs.ship;
   $("#fSort").value = prefs.sort; $("#fStock").checked = prefs.stock; $("#fDeal").checked = prefs.deal;
   $("#clearFilters").classList.toggle("hidden", !(prefs.type || prefs.set || prefs.store || prefs.deal || $("#q").value));
 }
@@ -135,6 +161,7 @@ $("#typeChips").addEventListener("click", (e) => { const c = e.target.closest("[
 $("#fStore").addEventListener("input", () => { prefs.store = $("#fStore").value; savePrefs(); renderChips(); renderList(); });
 $("#fSort").addEventListener("input", () => { prefs.sort = $("#fSort").value; savePrefs(); renderList(); });
 $("#fStock").addEventListener("input", () => { prefs.stock = $("#fStock").checked; savePrefs(); renderList(); });
+$("#fShip").addEventListener("input", () => { prefs.ship = $("#fShip").checked; savePrefs(); renderList(); });
 $("#fDeal").addEventListener("input", () => { prefs.deal = $("#fDeal").checked; savePrefs(); renderChips(); renderList(); });
 let qTimer; $("#q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => { renderChips(); renderList(); }, 120); });
 $("#clearFilters").addEventListener("click", () => { Object.assign(prefs, { type: "", set: "", store: "", deal: false }); $("#q").value = ""; $("#fStore").value = ""; savePrefs(); renderChips(); renderList(); });
@@ -160,7 +187,8 @@ function filtered() {
     if (excl.some((w) => t.includes(w))) return false;
     return q.every((w) => t.includes(w));
   });
-  const price = (g) => bestOf(g)?.price ?? 1e9;
+  // with shipping, products whose delivered price is unknown go after the known ones
+  const price = (g) => { const b = bestOf(g); return !b ? 1e9 : !prefs.ship ? b.price : shipCost(b) == null ? 1e6 + b.price : total(b); };
   const cmp = {
     precio: (a, b) => price(a) - price(b),
     recientes: (a, b) => (b.visto || "").localeCompare(a.visto || "") || price(a) - price(b),
@@ -185,7 +213,8 @@ function tile(g) {
     <div class="info">
       <div class="meta kind">${g.lang === "?" ? "" : `<span class="flag">${FLAG[g.lang]}</span>`}<span>${esc(TYPE[g.type]?.short || "")}</span>${s ? `<span>${esc(setName(s, g.lang))}</span>` : ""}</div>
       <h3>${esc(g.name)}</h3>
-      <div class="priceRow">${best ? `<b class="price">${eur(best.price)}</b>` : `<span class="none">Agotado</span>`}<span class="muted small">${nStores} tienda${nStores === 1 ? "" : "s"}</span></div>
+      <div class="priceRow">${best ? `<b class="price">${eur(prefs.ship ? total(best) : best.price)}</b>` : `<span class="none">Agotado</span>`}<span class="muted small">${nStores} tienda${nStores === 1 ? "" : "s"}</span></div>
+      ${best && prefs.ship ? `<div class="meta">${shipCost(best) == null ? "sin contar el envío" : "con envío"}</div>` : ""}
       ${best ? `<div class="meta shop"><img src="${favicon(best.url)}" alt="" loading="lazy">${esc(st.nombre)}</div>` : ""}
     </div>
   </article>`;
@@ -249,11 +278,13 @@ function sparkline(key) {
 function openDetail(key) {
   const g = byKey[key]; if (!g) return;
   const s = setOf(g), logo = setLogo(s, g.lang), best = bestOf(g);
-  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || a.price - b.price).map((o) => `
+  const known = (o) => !prefs.ship || shipCost(o) != null;
+  const value = (o) => (prefs.ship ? total(o) : o.price);
+  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || (known(b) - known(a)) || value(a) - value(b)).map((o) => `
     <div class="offer ${best && o === best ? "best" : ""}">
       <img src="${favicon(o.url)}" alt="" loading="lazy">
-      <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span></span>
-      <span class="cost"><b class="price">${eur(o.price)}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available ? `<small>+${eur(o.price - best.price)}</small>` : ""}</span>
+      <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span><br><span class="small muted ship">${shipNote(o)}${shipInfo(o.store)?.fuente ? ` · <a href="${esc(shipInfo(o.store).fuente)}" target="_blank" rel="noopener" title="${esc(shipInfo(o.store).texto || "")}">según su web</a>` : ""}</span></span>
+      <span class="cost"><b class="price">${eur(value(o))}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available && known(o) && value(o) > value(best) ? `<small>+${eur(value(o) - value(best))}</small>` : ""}</span>
       <a class="btn ${o.available ? "primary" : ""} go" href="${esc(o.url)}" target="_blank" rel="noopener">Ir ${icon("out")}</a>
     </div>`).join("");
   $("#detailBody").innerHTML = `
@@ -261,7 +292,7 @@ function openDetail(key) {
     <div class="dhead">${thumb(g, true)}<div><h3>${esc(g.name)}</h3>
       ${s ? `<div class="setline">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<span>${esc(setName(s, g.lang))}${s.serie_es || s.serie_en ? ` · ${esc(((g.lang === "es" || g.lang === "lat") && s.serie_es) || s.serie_en || "")}` : ""}</span></div>` : ""}
       <div class="badges inline">${badgesOf(g)}</div>
-      <div class="dprice">${best ? `<b class="price">${eur(best.price)}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}</span>` : `<b class="out">Agotado en todas</b>`}</div>
+      <div class="dprice">${best ? `<b class="price">${eur(value(best))}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}${prefs.ship ? (known(best) ? ", con envío" : ", sin contar el envío") : ""}</span>` : `<b class="out">Agotado en todas</b>`}</div>
     </div></div>
     <div class="offers">${offers}</div>
     ${sparkline(g.key)}
@@ -331,7 +362,7 @@ function openAlertDialog(key) {
   const g = byKey[key]; if (!g) return;
   dialogKey = key;
   const existing = alerts.find((a) => a.key === key);
-  const best = bestOf(g);
+  const best = bestPriceOf(g);
   $("#adTitle").textContent = g.name;
   $("#adPrice").value = existing?.max ?? (best ? Math.floor(best.price * 0.9) : "");
   $("#adRestock").checked = existing ? existing.restock : true;
@@ -353,7 +384,7 @@ function groupForAlert(a) {
     DATA.precios.grupos.find((g) => a.set && g.set === a.set && g.type === a.type && g.lang === a.lang) || null;
 }
 function alertMet(a, g) {
-  const best = g && bestOf(g); if (!best) return false;
+  const best = g && bestPriceOf(g); if (!best) return false;
   return a.max != null ? best.price <= a.max : !!a.restock;
 }
 function issueUrl(a, g) {
@@ -369,7 +400,7 @@ function renderAlertCount() {
 }
 function renderAlerts() {
   $("#alertList").innerHTML = alerts.length ? alerts.map((a, i) => {
-    const g = groupForAlert(a); const met = alertMet(a, g); const best = g && bestOf(g);
+    const g = groupForAlert(a); const met = alertMet(a, g); const best = g && bestPriceOf(g);
     return `<div class="card ${met ? "met" : ""}"><b>${FLAG[a.lang] || ""} ${esc(a.name)}</b><div class="small muted">
       ${a.max != null ? `Límite ${eur(a.max)}` : "Sin límite de precio"}${a.restock ? " · y reposición" : ""} · ahora ${g ? (best ? eur(best.price) : "agotado") : "no encontrado hoy"}</div>
       ${met ? `<p class="in"><b>Se cumple</b> en ${esc(storeInfo(best.store).nombre)}: <a href="${esc(best.url)}" target="_blank" rel="noopener">ir a la tienda ↗</a></p>` : ""}
@@ -468,6 +499,7 @@ function setHere(p, save = true) {
 function storeMatches(s) {
   const cats = ["especializada", "cadena", "otra"].filter((c) => mapFilters.has(c));
   if (cats.length && !cats.includes(s.categoria)) return false;
+  if (mapFilters.has("liga") && !s.liga) return false;
   for (const f of ["tcg", "vgc", "go"]) if (mapFilters.has(f) && !s.torneos?.[f]) return false;
   if (mapFilters.has("cp") && s.cp !== true) return false;
   return true;
@@ -482,11 +514,11 @@ function renderStores() {
     L.circle([here.lat, here.lon], { radius: radius * 1000, color: "#888", weight: 1, fillOpacity: 0.04 }).addTo(layer);
     if (here.acc > 300) L.circle([here.lat, here.lon], { radius: here.acc, color: "#2d6cdf", weight: 1, dashArray: "4 4", fillOpacity: 0.06 }).addTo(layer);
     L.circleMarker([here.lat, here.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#111", fillOpacity: 1 }).addTo(layer).bindPopup(esc(here.label || "Tú"));
-    list.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: s.torneos && Object.keys(s.torneos).length ? 10 : 7, color: "#fff", weight: 2, fillColor: COLORS[s.categoria] || "#888", fillOpacity: 1 })
+    list.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: s.liga || (s.torneos && Object.keys(s.torneos).length) ? 10 : 7, color: "#fff", weight: 2, fillColor: COLORS[s.categoria] || "#888", fillOpacity: 1 })
       .addTo(layer).bindPopup(`<b>${esc(s.nombre)}</b><br>${esc(CAT_LABEL[s.categoria])}<br>${s.d.toFixed(1)} km<br><a href="${gmaps(s)}" target="_blank" rel="noopener">Cómo llegar</a>`));
   }
   const total = DATA.tiendas.tiendas.length;
-  const tournFilter = ["tcg", "vgc", "go", "cp"].some((f) => mapFilters.has(f));
+  const tournFilter = ["liga", "tcg", "vgc", "go", "cp"].some((f) => mapFilters.has(f));
   $("#mapMeta").textContent = total
     ? `${list.length} tienda${list.length === 1 ? "" : "s"} a menos de ${radius} km de ${here.label || "tu posición"}`
     : "Todavía no hay tiendas: el robot del mapa las rellenará en su primera pasada.";
@@ -508,7 +540,7 @@ function renderStores() {
 function gmaps(s) { return `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`; }
 function storeCard(s) {
   const t = s.torneos || {};
-  const tags = [t.tcg && "Torneos TCG", t.vgc && "Torneos VGC", t.go && "Torneos GO", s.cp === true && "Da CP"].filter(Boolean);
+  const tags = [s.liga && "Liga Play! Pokémon", t.tcg && "Torneos TCG", t.vgc && "Torneos VGC", t.go && "Torneos GO", s.cp === true && "Da CP"].filter(Boolean);
   return `<div class="card store ${esc(s.categoria)}"><h3>${esc(s.nombre)}</h3>
     <div class="small muted">${s.d.toFixed(1)} km · ${esc(CAT_LABEL[s.categoria])}${s.direccion ? ` · ${esc(s.direccion)}` : ""}</div>
     ${tags.length ? `<div class="tags" style="margin-top:6px">${tags.map((x) => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
@@ -560,14 +592,14 @@ $("#placeForm").addEventListener("submit", async (e) => {
   $("#repoLink").href = `https://github.com/${REPO}`;
   $("#secretsLink").href = `https://github.com/${REPO}/settings/secrets/actions`;
   $("#addStore").href = storeIssue(null);
-  const [precios, historial, cambios, tiendas, estado] = await Promise.all([
-    loadJSON("precios", DATA.precios), loadJSON("historial", {}), loadJSON("cambios", { cambios: [] }), loadJSON("tiendas", { tiendas: [] }), loadJSON("estado", {})]);
+  const [precios, historial, cambios, tiendas, estado, envios] = await Promise.all([
+    loadJSON("precios", DATA.precios), loadJSON("historial", {}), loadJSON("cambios", { cambios: [] }), loadJSON("tiendas", { tiendas: [] }), loadJSON("estado", {}), loadJSON("envios", DATA.envios)]);
   precios.sets ||= {}; precios.grupos ||= []; precios.tiendas ||= {}; cambios.cambios ||= [];
-  DATA = { precios, historial, cambios, tiendas, estado };
+  DATA = { precios, historial, cambios, tiendas, estado, envios };
   // first day the robot saw anything: products seen that day are not "new", they were just the first scan
   DATA.primera = precios.grupos.reduce((m, g) => (g.visto && (!m || g.visto < m) ? g.visto : m), null)?.slice(0, 10);
   byKey = Object.fromEntries(precios.grupos.map((g) => [g.key, g]));
   fillStores(); renderChips(); renderList(); renderStatus(); renderAlertCount(); renderNewCount();
   const tab = location.hash.slice(1);
-  if (["precios", "novedades", "mapa", "alertas"].includes(tab)) showTab(tab);
+  if (["precios", "novedades", "mazo", "mapa", "alertas"].includes(tab)) showTab(tab);
 })();
