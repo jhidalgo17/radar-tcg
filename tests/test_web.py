@@ -52,6 +52,9 @@ CAMBIOS = {"ultimos": 2, "cambios": [
     {"key": "etb-en-me06", "tienda": "uno", "url": "https://uno.es/50.0", "tipo": "bajada", "antes": 59.0, "precio": 50.0, "fecha": iso(hours=3)},
     {"key": "pack-ja-sv5a", "tienda": "dos", "url": "https://dos.es/3.0", "tipo": "nuevo", "precio": 3.0, "fecha": iso(hours=5)}]}
 HIST = {"etb-es-me06": [["2026-12-01", 62.0], ["2026-12-05", 58.0], ["2026-12-07", 54.5]]}
+ENVIOS = {"tiendas": {"uno": {"gratis": 100, "coste": 12.0, "fuente": "https://uno.es/envios", "texto": "Envío gratis desde 100 €"},
+                      "dos": {"gratis": 60, "coste": 3.0, "fuente": "https://dos.es/envios"}}}
+SETS_FILE = {"sets": [{"id": "sv03", "serie": "sv", "abbr": ["OBF"]}, {"id": "sv01", "serie": "sv", "abbr": ["SVI"]}]}
 TIENDAS = {"tiendas": [
     {"id": "a", "nombre": "Gameria", "lat": 41.3925, "lon": 2.1795, "categoria": "especializada", "direccion": "Ausiàs Marc 52",
      "web": "", "torneos": {"tcg": True}, "cp": None, "verificado": "Limitless"},
@@ -66,7 +69,7 @@ def build(folder, with_data=True):
     shutil.copytree(ROOT / "docs", folder)
     if with_data:
         for name, data in {"precios": PRECIOS, "tiendas": TIENDAS, "historial": HIST, "cambios": CAMBIOS,
-                           "estado": {"actualizado": iso(minutes=7)}}.items():
+                           "estado": {"actualizado": iso(minutes=7)}, "envios": ENVIOS, "sets": SETS_FILE}.items():
             (folder / "data" / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
     else:
         for f in (folder / "data").glob("*.json"):
@@ -281,6 +284,64 @@ def test_first_visit_without_data(browser):
         assert not page.errors, page.errors
     finally:
         server.shutdown()
+
+
+def test_price_with_shipping(site, browser):
+    """Buyer who wants the real total: the cheapest shelf price is not the cheapest delivered."""
+    page = new_page(browser, site)
+    page.wait_for_selector(".tile")
+    assert "54,50" in page.locator(".tile .price").first.inner_text()
+    page.check("#fShip")
+    page.wait_for_timeout(60)
+    tile = page.locator(".tile").first.inner_text()
+    assert "66,50" not in tile and "64,95" in tile and "con envío" in tile and "Tienda Dos" in tile  # 64,95 free beats 54,50 + 12
+    page.locator(".tile").first.click()
+    text = page.locator("#detail").inner_text()
+    assert "envío gratis" in text and "+12,00" in text and "gratis desde 100,00" in text
+    assert page.locator("#detail .offer").first.locator(".who b").inner_text() == "Tienda Dos"
+    assert not page.errors, page.errors
+
+
+def fake_tcgdex(route):
+    path = route.request.url.split("/v2/en", 1)[1]
+    cards = {"/sets/sv03": {"cards": [{"id": "sv03-125", "localId": "125", "name": "Charizard ex"}]},
+             "/sets/sv01": {"cards": [{"id": "sv01-166", "localId": "166", "name": "Arven"}]},
+             "/cards/sv03-125": {"name": "Charizard ex", "pricing": {"cardmarket": {"trend": 5.0, "low": 3.0}}},
+             "/cards/sv01-166": {"name": "Arven", "pricing": {"cardmarket": None}}}
+    if path in cards:
+        route.fulfill(json=cards[path], headers={"Access-Control-Allow-Origin": "*"})
+    else:
+        route.fulfill(status=404, body="", headers={"Access-Control-Allow-Origin": "*"})
+
+
+def test_deck_cost(site, browser):
+    """TCG player: pastes a list, sees what is missing and what has no price, marks owned copies."""
+    page = new_page(browser, site)
+    page.route("https://api.tcgdex.net/**", fake_tcgdex)
+    page.wait_for_selector(".tile")
+    page.click("[data-tab=mazo]")
+    page.fill("#deckText", "Pokémon: 7\n4 Charizard ex OBF 125\n2 Arven SVI 166\n8 Basic {R} Energy SVE 2\n1 Nada XYZ 9\nhola\nTotal Cards: 15")
+    page.click("#deckForm button")
+    page.wait_for_selector(".deckrow")
+    total = page.locator("#deckTotal").inner_text()
+    assert "20,00" in total and "3 sin precio" in total and "15 cartas" in total and "hola" in total
+    assert "no reconozco la colección XYZ" in page.locator("#deckList").inner_text()
+    assert "energía básica" in page.locator("#deckList").inner_text()
+    page.fill("[data-have='OBF-125']", "3")
+    assert "5,00" in page.locator("#deckTotal .price").inner_text()
+    page.reload()
+    page.click("[data-tab=mazo]")
+    assert "Charizard" in page.input_value("#deckText")
+    assert not page.errors, page.errors
+
+
+def test_map_official_league(site, browser):
+    page = new_page(browser, site)
+    page.wait_for_selector(".tile")
+    page.click("[data-tab=mapa]")
+    page.click("[data-f=liga]")
+    page.wait_for_timeout(100)
+    assert not page.errors, page.errors
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

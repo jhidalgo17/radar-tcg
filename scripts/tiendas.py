@@ -116,6 +116,60 @@ def dedupe(stores):
     return kept
 
 
+def _words(name):
+    skip = {"the", "tcg", "games", "juegos", "tienda", "jocs", "store", "comics", "cards", "del", "de", "la", "el"}
+    return {w for w in re.findall(r"[a-z0-9]+", strip_accents(name)) if w not in skip and len(w) > 2}
+
+
+def find_store(stores, ex):
+    """The entry of the map that a curated record describes, or None."""
+    if ex.get("osm_id") in stores:
+        return stores[ex["osm_id"]]
+    want, city = strip_accents(ex.get("nombre", "")), strip_accents(ex.get("ciudad", ""))
+    if ex.get("lat"):
+        # with coordinates: the same full name in the same town, or a shared word next door
+        def same(s):
+            dlat, dlon = abs(s["lat"] - ex["lat"]), abs(s["lon"] - ex["lon"])
+            if re.sub(r"\W", "", strip_accents(s["nombre"])) == re.sub(r"\W", "", want):
+                return dlat < 0.012 and dlon < 0.016
+            return dlat < 0.0018 and dlon < 0.0024 and _words(s["nombre"]) & _words(ex.get("nombre", ""))
+        near = [s for s in stores.values() if same(s)]
+        return min(near, key=lambda s: abs(s["lat"] - ex["lat"]) + abs(s["lon"] - ex["lon"]), default=None)
+    if not want:
+        return None
+    for s in stores.values():
+        addr = strip_accents(s["direccion"])
+        if want in strip_accents(s["nombre"]) and (not city or not addr or city in addr):
+            return s
+    return None
+
+
+def apply_extras(stores, extras, locate=geocode):
+    """Merge the curated records (tournaments, official leagues, CP) into the stores, by id."""
+    for ex in extras:
+        target = find_store(stores, ex)
+        if not target:
+            coords = (ex["lat"], ex["lon"]) if ex.get("lat") else locate(ex["direccion"])
+            if not coords:
+                print("sin coordenadas:", ex.get("nombre"))
+                continue
+            sid = "extra-" + re.sub(r"[^a-z0-9]+", "-", strip_accents(ex["nombre"])).strip("-")
+            target = stores.setdefault(sid, {"id": sid, "nombre": ex["nombre"], "lat": coords[0], "lon": coords[1],
+                                             "categoria": "especializada", "direccion": ex.get("direccion", ""),
+                                             "web": "", "horario": "", "fuente": "lista", "torneos": {}, "cp": None})
+        target["categoria"] = ex.get("categoria", target["categoria"])
+        target["web"] = ex.get("web") or target["web"]
+        target["direccion"] = target["direccion"] or ex.get("direccion", "")
+        target["torneos"] = {**target.get("torneos", {}), **ex.get("torneos", {})}
+        if ex.get("cp") is not None:
+            target["cp"] = ex["cp"]
+        if ex.get("liga"):
+            target["liga"] = True
+        target["vende_tcg"] = ex.get("vende_tcg", True)
+        target["verificado"] = ex.get("fuente_info", "")
+    return stores
+
+
 def main():
     previous = load_json(DATA / "tiendas.json", {})
     elements = fetch_osm()
@@ -144,34 +198,7 @@ def main():
                 "torneos": {}, "cp": None,
             }
 
-    extras = load_json(ROOT / "scripts" / "tiendas_extra.json", [])
-    for ex in extras:
-        target = stores.get(ex.get("osm_id", ""))
-        if not target and ex.get("nombre"):
-            want = strip_accents(ex["nombre"])
-            city = strip_accents(ex.get("ciudad", ""))
-            for s in stores.values():
-                addr = strip_accents(s["direccion"])
-                if want in strip_accents(s["nombre"]) and (not city or not addr or city in addr):
-                    target = s
-                    break
-        if not target:
-            coords = (ex.get("lat"), ex.get("lon")) if ex.get("lat") else geocode(ex["direccion"])
-            if not coords:
-                print("sin coordenadas:", ex.get("nombre"))
-                continue
-            sid = "extra-" + re.sub(r"[^a-z0-9]+", "-", strip_accents(ex["nombre"]))
-            target = stores.setdefault(sid, {"id": sid, "nombre": ex["nombre"], "lat": coords[0], "lon": coords[1],
-                                             "categoria": "especializada", "direccion": ex.get("direccion", ""),
-                                             "web": "", "horario": "", "fuente": "lista", "torneos": {}, "cp": None})
-        target["categoria"] = ex.get("categoria", target["categoria"])
-        target["web"] = ex.get("web") or target["web"]
-        target["direccion"] = target["direccion"] or ex.get("direccion", "")
-        target["torneos"] = {**target.get("torneos", {}), **ex.get("torneos", {})}
-        if ex.get("cp") is not None:
-            target["cp"] = ex["cp"]
-        target["vende_tcg"] = ex.get("vende_tcg", True)
-        target["verificado"] = ex.get("fuente_info", "")
+    apply_extras(stores, load_json(ROOT / "scripts" / "tiendas_extra.json", []))
 
     out = dedupe(sorted(stores.values(), key=lambda s: (not s["torneos"], s["nombre"].lower())))
     out.sort(key=lambda s: s["nombre"].lower())
