@@ -5,67 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Radar TCG · precios, stock y tiendas de Pokémon TCG en España</title>
 <meta name="description" content="Compara precios y stock de producto sellado de Pokémon TCG en tiendas de España, por colección e idioma, con avisos a Telegram, Discord o el móvil y mapa de tiendas y torneos.">
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#f4efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17140f" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 9-12h-6.500z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21.500s-7-6.200-7-11.500a7 7 0 0 1 14 0c0 5.300-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17.500c1.500-1.500 1.500-3.500 1.500-7a5.500 5.500 0 0 1 11 0c0 3.500 0 5.500 1.500 7zM10 20.500a2.200 2.200 0 0 0 4 0"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="9.500" cy="17" r="2.500"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="15" rx="2" transform="rotate(8 14.500 11.500)"/><path d="M8 6.500 4 7.700l3.500 12 6-1.700"/></symbol>
+</svg>
 <header class="top">
-  <div class="brand"><span class="dot"></span>Radar TCG</div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="precios" aria-selected="true"><span class="ico">🔎</span><span>Explorar</span></button>
-    <button role="tab" data-tab="novedades"><span class="ico">⚡</span><span>Novedades</span> <span id="newCount" class="pill hidden"></span></button>
-    <button role="tab" data-tab="mapa"><span class="ico">📍</span><span>Mapa</span></button>
-    <button role="tab" data-tab="alertas"><span class="ico">🔔</span><span>Alertas</span> <span id="alertCount" class="pill hidden"></span></button>
-  </nav>
+  <div class="top-in">
+    <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span><b>Radar TCG</b><small>sellado Pokémon en España</small></span></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="precios" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Explorar</span></button>
+      <button role="tab" data-tab="novedades"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg><span>Novedades</span><span id="newCount" class="pill hidden"></span></button>
+      <button role="tab" data-tab="mapa"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Mapa</span></button>
+      <button role="tab" data-tab="alertas"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span>Alertas</span><span id="alertCount" class="pill hidden"></span></button>
+    </nav>
+  </div>
 </header>
 
 <main>
   <!-- EXPLORAR -->
   <section id="tab-precios" class="tab">
-    <div class="searchbar">
-      <input id="q" type="search" placeholder="Busca: Dominio Delta, ETB, Charizard…" autocomplete="off" enterkeyhint="search">
-      <button id="openSettings" class="iconbtn" title="Ajustes de búsqueda" aria-label="Ajustes de búsqueda">⚙️</button>
+    <div class="hero">
+      <h1>¿Dónde está más barato?</h1>
+      <div class="searchbar">
+        <label class="searchbox"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Dominio Delta, ETB, Charizard…" aria-label="Buscar producto" autocomplete="off" enterkeyhint="search"></label>
+        <button id="openSettings" class="iconbtn" title="Ajustes de búsqueda" aria-label="Ajustes de búsqueda"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+      </div>
     </div>
-    <div class="chips scroll" id="langChips" aria-label="Idioma"></div>
-    <div class="chips scroll" id="typeChips" aria-label="Tipo de producto"></div>
-    <div class="row">
-      <button id="setPicker" class="setpick" aria-haspopup="dialog"><span id="setPickLabel">🃏 Todas las colecciones</span><span class="caret">▾</span></button>
+    <div class="explore">
+      <aside class="side" aria-label="Filtros">
+        <div class="fgroup"><h2>Idioma</h2><div class="chips scroll" id="langChips" aria-label="Idioma"></div></div>
+        <div class="fgroup"><h2>Qué buscas</h2><div class="chips scroll" id="typeChips" aria-label="Tipo de producto"></div></div>
+        <div class="fgroup picks">
+          <button id="setPicker" class="setpick" aria-haspopup="dialog"><span id="setPickLabel">Todas las colecciones</span><span class="caret" aria-hidden="true"></span></button>
+          <select id="fStore" aria-label="Tienda"><option value="">Todas las tiendas</option></select>
+          <select id="fSort" aria-label="Orden">
+            <option value="precio">Más barato primero</option>
+            <option value="recientes">Novedades primero</option>
+            <option value="repuesto">Repuesto hace poco</option>
+            <option value="chollo">Mayor chollo</option>
+            <option value="tiendas">En más tiendas</option>
+            <option value="nombre">Por nombre</option>
+          </select>
+        </div>
+        <div class="toggles">
+          <label class="switch"><input id="fStock" type="checkbox" checked><span>Solo con stock</span></label>
+          <label class="switch"><input id="fDeal" type="checkbox"><span>Solo chollos</span></label>
+          <button id="clearFilters" class="link hidden">Quitar filtros</button>
+        </div>
+      </aside>
+      <div class="results">
+        <div id="hot" class="hot hidden"></div>
+        <p id="meta" class="muted"></p>
+        <div id="list" class="grid"></div>
+        <details class="status">
+          <summary>Estado de las tiendas</summary>
+          <div id="storeStatus"></div>
+          <p class="muted small">Las grandes cadenas (Amazon, El Corte Inglés, Carrefour…) bloquean a los robots que se ejecutan en servidores. Las que salen en rojo no están en la comparación de hoy.</p>
+        </details>
+      </div>
     </div>
-    <div class="row">
-      <select id="fStore" aria-label="Tienda"><option value="">🏪 Todas las tiendas</option></select>
-      <select id="fSort" aria-label="Orden">
-        <option value="precio">💶 Más barato</option>
-        <option value="recientes">🆕 Novedades primero</option>
-        <option value="repuesto">✅ Repuesto hace poco</option>
-        <option value="chollo">🔥 Mayor chollo</option>
-        <option value="tiendas">🏪 En más tiendas</option>
-        <option value="nombre">🔤 Nombre</option>
-      </select>
-    </div>
-    <div class="row toggles">
-      <label class="switch"><input id="fStock" type="checkbox" checked><span>Solo con stock</span></label>
-      <label class="switch"><input id="fDeal" type="checkbox"><span>🔥 Solo chollos</span></label>
-      <button id="clearFilters" class="link hidden">Quitar filtros</button>
-    </div>
-    <p id="meta" class="muted"></p>
-    <div id="list" class="grid"></div>
-    <details class="status">
-      <summary>Estado de las tiendas</summary>
-      <div id="storeStatus"></div>
-      <p class="muted small">Las grandes cadenas (Amazon, El Corte Inglés, Carrefour…) bloquean a los robots que se ejecutan en servidores. Las que salen en rojo no están en la comparación de hoy.</p>
-    </details>
   </section>
 
   <!-- NOVEDADES -->
-  <section id="tab-novedades" class="tab hidden">
+  <section id="tab-novedades" class="tab hidden narrow">
+    <h1>Lo que acaba de pasar</h1>
     <div class="chips scroll" id="feedChips">
       <button class="chip on" data-k="">Todo</button>
-      <button class="chip" data-k="reposicion">✅ Reposiciones</button>
-      <button class="chip" data-k="nuevo">🆕 Nuevos</button>
-      <button class="chip" data-k="bajada">📉 Bajadas</button>
+      <button class="chip" data-k="reposicion">Reposiciones</button>
+      <button class="chip" data-k="nuevo">Nuevos</button>
+      <button class="chip" data-k="bajada">Bajadas</button>
     </div>
     <p class="muted small">Lo que el robot ha detectado en las últimas revisiones (cada ~10 minutos). Para recibirlo al instante, activa Telegram o Discord en <a href="#alertas" data-goto="alertas">Alertas</a>.</p>
     <div id="feed" class="feed"></div>
@@ -73,37 +96,42 @@
 
   <!-- MAPA -->
   <section id="tab-mapa" class="tab hidden">
+    <h1>Tiendas cerca de ti</h1>
     <div class="filters">
       <div class="row">
-        <button id="locate" class="primary">📍 Usar mi ubicación</button>
-        <form id="placeForm" class="grow placeform"><input id="place" type="search" placeholder="O escribe tu ciudad o barrio: El Prat, Gràcia…" enterkeyhint="search"><button class="iconbtn" type="submit" aria-label="Buscar sitio" title="Buscar">🔎</button></form>
+        <button id="locate" class="primary">Usar mi ubicación</button>
+        <form id="placeForm" class="grow placeform"><input id="place" type="search" placeholder="Ciudad o barrio" aria-label="Escribe tu ciudad o barrio" enterkeyhint="search"><button class="iconbtn" type="submit" aria-label="Buscar sitio" title="Buscar"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button></form>
         <select id="radius" aria-label="Radio">
           <option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option>
           <option value="10" selected>10 km</option><option value="25">25 km</option><option value="100">100 km</option>
         </select>
       </div>
       <div class="chips scroll" id="mapChips">
-        <button class="chip on" data-f="especializada">🃏 Especializadas</button>
-        <button class="chip on" data-f="cadena">🏬 Cadenas con TCG</button>
-        <button class="chip" data-f="otra">🎮 Otras</button>
-        <button class="chip" data-f="tcg">🏆 Torneos TCG</button>
-        <button class="chip" data-f="vgc">🎮 Torneos VGC</button>
-        <button class="chip" data-f="go">📱 Torneos GO</button>
-        <button class="chip" data-f="cp">⭐ Dan Championship Points</button>
+        <button class="chip on" data-f="especializada">Especializadas</button>
+        <button class="chip on" data-f="cadena">Cadenas con TCG</button>
+        <button class="chip" data-f="otra">Otras</button>
+        <button class="chip" data-f="tcg">Torneos TCG</button>
+        <button class="chip" data-f="vgc">Torneos VGC</button>
+        <button class="chip" data-f="go">Torneos GO</button>
+        <button class="chip" data-f="cp">Dan Championship Points</button>
       </div>
     </div>
-    <div id="map"></div>
-    <p id="mapMeta" class="muted"></p>
-    <div id="storeList" class="cards"></div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="maplist">
+        <p id="mapMeta" class="muted"></p>
+        <div id="storeList" class="cards"></div>
+      </div>
+    </div>
     <p class="muted small">Tiendas: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Torneos y CP: lista revisada a mano con fuente. Eventos oficiales con fecha: <a href="https://events.pokemon.com/EventLocator/" target="_blank" rel="noopener">localizador de Play! Pokémon</a>. ¿Falta una tienda o un dato? <a id="addStore" target="_blank" rel="noopener">Añádela</a>.</p>
   </section>
 
   <!-- ALERTAS -->
-  <section id="tab-alertas" class="tab hidden">
-    <h2>🔔 Mis alertas</h2>
-    <p class="muted">Pulsa la campana de cualquier producto. Aquí ves al momento si se cumple.</p>
+  <section id="tab-alertas" class="tab hidden narrow">
+    <h1>Tus alertas</h1>
+    <p class="muted">Pulsa la campana de cualquier producto y pon tu precio. Aquí ves al momento si se cumple.</p>
     <div id="alertList" class="cards"></div>
-    <h2>📲 Avisos al instante</h2>
+    <h2>Que te avise al momento</h2>
     <div class="cards">
       <details class="card how"><summary><b>Telegram</b> <span class="muted small">recomendado</span></summary>
         <ol class="small">
@@ -133,7 +161,7 @@
 
 <!-- Set picker -->
 <dialog id="setDialog" class="sheet">
-  <div class="sheethead"><h3>🃏 Elige colección</h3><button class="iconbtn" data-close aria-label="Cerrar">✕</button></div>
+  <div class="sheethead"><h3>Elige colección</h3><button class="iconbtn" data-close aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <input id="setSearch" type="search" placeholder="Buscar colección…">
   <div id="setGrid"></div>
 </dialog>
@@ -154,7 +182,7 @@
 <!-- Settings -->
 <dialog id="settings" class="sheet small">
   <form method="dialog">
-    <h3>⚙️ Ajustes de búsqueda</h3>
+    <h3>Ajustes de búsqueda</h3>
     <label>Ocultar productos que contengan (separado por comas)
       <input id="excludeWords" type="text" placeholder="p. ej.: coreano, chino, pokemon center"></label>
     <div><b class="small">Tiendas que no quiero ver</b><div id="muteList" class="mutes"></div></div>
@@ -162,7 +190,7 @@
   </form>
 </dialog>
 
-<footer class="muted small">Radar TCG · el robot revisa las tiendas cada ~10 min; confirma siempre el precio final y el envío en la tienda. Colecciones y logos: <a href="https://tcgdex.dev" target="_blank" rel="noopener">TCGdex</a>. <a id="repoLink" target="_blank" rel="noopener">Código y sugerencias</a></footer>
+<footer class="small">Radar TCG · el robot revisa las tiendas cada ~10 min; confirma siempre el precio final y el envío en la tienda. Colecciones y logos: <a href="https://tcgdex.dev" target="_blank" rel="noopener">TCGdex</a>. <a id="repoLink" target="_blank" rel="noopener">Código y sugerencias</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="app.js"></script>
