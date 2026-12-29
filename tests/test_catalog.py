@@ -41,3 +41,9 @@ def test_catalog_snapshot(capsys):
     with capsys.disabled():
         print(f"RADAR {len(offers)} -> {len(kept)} offers, {len(groups)} -> {len(after)} groups, "
               f"{repeated_names(groups)} -> {repeated_names(after)} repeated names, {sum(changes.values())} changes {changes.most_common(15)}")
+        for g in groups:
+            if g["lang"] == "es" and g["type"] == "upc" and g["best"]:
+                print("AUDIT", g.get("set"), g["key"], [(o["title"], o["price"], o["url"]) for o in g["offers"] if o["available"]][:5])
+        for o in offers:
+            if o["store"] == "pokemillon" and o["type"] in ("upc", "etb", "booster_box") and o["price"] < 30:
+                print("CHECK",o["title"],o["price"],o["url"])
