@@ -98,7 +98,7 @@ def product_type(title, fallback="other"):
     t = strip_accents(title)
     if NON_SEALED.search(t):
         return "other"
-    if re.search(r"\b30(?:th|o|º|°|\b)", t):
+    if re.search(r"\b30(?:th|[.º°o ]*aniversario)|celebra(?:tion|cion)\w* 30\b", t):
         if re.search(r"\b(?:tech sticker|coleccion con pegatinas)\b", t):
             return "blister"
         if re.search(r"\bbundle\b", t) and not re.search(r"\b(?:display|case|box|caja)\b", t):
@@ -406,8 +406,11 @@ def group_offers(offers, threshold=None, overrides=None):
             if family or (gtin and gtin == g["gtin"] and g["poke"] == poke):
                 if family and family[0] != "partner" and g["set"] != offer.get("set"):
                     continue
-                reference = g["offers"][0]["price"]
-                if reference / 2.2 <= offer["price"] <= reference * 2.2:
+                reference = next((o["price"] for o in g["offers"] if o["available"]), None)
+                historical_lot = (family and family[0] == "mini" and isinstance(count, int)
+                                  and count > 1 and (not offer["available"] or reference is None))
+                reference = reference or g["offers"][0]["price"]
+                if historical_lot or reference / 2.2 <= offer["price"] <= reference * 2.2:
                     best, best_score = g, 1.0
                     break
                 if family:
@@ -616,10 +619,10 @@ def tin_option(v):
         options = [v.get("title") or ""]
     for option in options:
         value = plain(option)
-        if re.search(r"\b(?:display|case|expositor|caja completa|set completo|full set)\b", value):
+        if re.search(r"\b(?:display|case|expositor|caja completa|set completo|full set|[2-9] pack|10 mini tins)\b", value):
             return option
-        if re.search(r"\b(?:aleatori[oa]|random|surtid[oa])\b", value):
-            continue
+        if re.search(r"\b(?:aleatori[oa]|random|surtid[oa]|unidad|single)\b", value):
+            return "Unidad"
         if pokemon_in(option) or re.search(r"\b(?:modelo|design|diseno|artwork) [a-z0-9]\b", value):
             return option
     return ""
@@ -666,6 +669,11 @@ def parse_shopify(payload, base_url):
                 title = ("Sobre " if kind == "pack" else "Booster Box ") + base
                 if kind == "booster_box" and product_type(p.get("title")) == kind:
                     title = p["title"]
+            if model and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
+                # Shopify can name the parent after the whole display and sell single designs below it.
+                title = re.sub(r"\b(?:sealed )?(?:display|case|expositor)(?: precintado)?"
+                               r"(?:\s*[\[(]?(?:de |of )?\d{1,2}(?:x| (?:mini )?(?:tins?|latas?))?[\])]?)?",
+                               " ", title, flags=re.I).strip(" –-|")
             if model and plain(model) not in plain(title):
                 title += f" – {model}"
             title += f" ({lang})" if lang else ""

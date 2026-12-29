@@ -688,3 +688,14 @@ def test_shop_feeds_keep_valid_global_codes():
     woo = parse_woocommerce([{"name": "ETB", "prices": {"price": "5500"}, "global_unique_id": code}])
     page = '<script type="application/ld+json">{"@type":"Product","gtin13":"4006381333931","offers":{"price":55}}</script>'
     assert [o["gtin"] for o in shop + woo + parse_jsonld(page, "url")] == ["04006381333931"] * 3
+
+
+def test_display_parent_does_not_turn_selected_tin_into_ten():
+    p = {"title": "30th Mini Tin Display (10 Mini Tins)", "handle": "mini",
+         "variants": [{"id": 1, "option1": "Pikachu", "price": "16.95", "available": True},
+                      {"id": 2, "option1": "Display de 10", "price": "209", "available": False}]}
+    offers = parse_shopify({"products": [p]}, "https://shop.example")
+    assert "Display" not in offers[0]["title"] and "10" not in offers[0]["title"]
+    groups = group_offers([dict(o, set="30th", lang="es", store="s", type="tin") for o in offers])
+    assert len(groups) == 2 and groups[1]["best"] is None
+    assert "10 minilatas" in groups[1]["name"]
