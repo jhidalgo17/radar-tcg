@@ -1292,5 +1292,85 @@
   "dominio": "frikibunker.es",
   "nombre": "Friki Bunker",
   "fuente": "busqueda"
+ },
+ {
+  "dominio": "hobbyshopwargames.es",
+  "nombre": "Hobby Shop Wargames",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "1001tcg.com",
+  "nombre": "1001TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "monsterscollectors.com",
+  "nombre": "Monsters Collectors",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "slabcrow.com",
+  "nombre": "Slab Crow",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "frikimon.es",
+  "nombre": "Frikimon",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "lacasadekartus.com",
+  "nombre": "La Casa de Kartus",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "nuncaesdemasiadotcg.com",
+  "nombre": "Nunca Es Demasiado TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "darkpulltcg.com",
+  "nombre": "Dark Pull",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "frikea.es",
+  "nombre": "Frikea",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "prismacollectandplay.com",
+  "nombre": "PRISMA Collect & Play",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "ingeniobcn.com",
+  "nombre": "inGenio BCN Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokemonbarcelona.com",
+  "nombre": "Pokémon Barcelona Shop",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "impactstore.es",
+  "nombre": "Impact Store",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "darkraishop.com",
+  "nombre": "Darkrai Shop",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "monodejuegos.shop",
+  "nombre": "Mono de Juegos",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "decksden.es",
+  "nombre": "DecksDen",
+  "fuente": "busqueda"
  }
 ]

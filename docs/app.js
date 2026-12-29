@@ -294,6 +294,12 @@ function openDetail(key) {
       <div class="badges inline">${badgesOf(g)}</div>
       <div class="dprice">${best ? `<b class="price">${eur(value(best))}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}${prefs.ship ? (known(best) ? ", con envío" : ", sin contar el envío") : ""}</span>` : `<b class="out">Agotado en todas</b>`}</div>
     </div></div>
+    <details class="card">
+      <summary><b>Comparar con TikTok Shop u otra oferta</b></summary>
+      <p class="small">Introduce el total final de una unidad con cupón y envío. Compara la misma edición, idioma, cantidad y formato sellado. No se consultan cuentas ni se guardan precios personalizados.</p>
+      <label>Total de la oferta (€)<input type="number" id="outsideTotal" inputmode="decimal" min="0.01" step="0.01"></label>
+      <p id="outsideResult" aria-live="polite"></p>
+    </details>
     <div class="offers">${offers}</div>
     ${sparkline(g.key)}
     <div class="dactions">
@@ -301,6 +307,16 @@ function openDetail(key) {
       ${s ? `<button class="ghost" data-filterset="${esc(s.id)}">${icon("cards")} Ver toda la colección</button>` : ""}
       <a class="btn" href="https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(g.name.replace(/\(.*?\)/g, ""))}" target="_blank" rel="noopener">Cardmarket ${icon("out")}</a>
     </div>`;
+  const delivered = cheapest(liveOffers(g).filter(o => o.available && !o.viejo && shipCost(o) != null), total);
+  $("#outsideTotal").addEventListener("input", e => {
+    const price = e.target.valueAsNumber, output = $("#outsideResult");
+    if (!e.target.value) { output.textContent = ""; return; }
+    if (!e.target.validity.valid || !Number.isFinite(price)) { output.textContent = "Revisa el importe."; return; }
+    if (!delivered) { output.textContent = "Sin referencias actualizadas con stock y envío conocido."; return; }
+    const cents = Math.round(total(delivered)*100) - Math.round(price*100);
+    const diff = cents ? `La oferta externa cuesta ${eur(Math.abs(cents)/100)} ${cents > 0 ? "menos" : "más"}.` : "El precio coincide.";
+    output.textContent = `${storeInfo(delivered.store).nombre} · ${eur(total(delivered))} con envío estimado. ${diff} Solo se comparan ofertas actualizadas con portes conocidos.`;
+  });
   $("#detail").showModal();
 }
 $("#detail").addEventListener("click", (e) => {
@@ -496,15 +512,53 @@ function setHere(p, save = true) {
   if (map) map.setView([p.lat, p.lon], zoomFor(+$("#radius").value));
   renderStores();
 }
+// Five stops fit the mobile Maps URL limit of three intermediate waypoints.
+const savedWalk = store.get("radar.walk", []);
+let walk = Array.isArray(savedWalk) ? [...new Set(savedWalk.filter(id => typeof id === "string"))].slice(0, 5) : [];
+function renderWalk() {
+  const panel = $("#walk");
+  const stops = walk.map(id => DATA.tiendas.tiendas.find(s => s.id === id)).filter(Boolean);
+  if (DATA.tiendas.tiendas.length) walk = stops.map(s => s.id);
+  panel.hidden = !stops.length;
+  if (!stops.length) return;
+  const point = s => `${s.lat},${s.lon}`;
+  const args = new URLSearchParams({api: "1", travelmode: "walking", destination: point(stops.at(-1))});
+  if (stops.length > 1) args.set("origin", point(stops[0]));
+  if (stops.length > 2) args.set("waypoints", stops.slice(1, -1).map(point).join("|"));
+  panel.innerHTML = `<b>Mi ruta a pie · ${stops.length}/5</b>
+    <ol>${stops.map((s,i) => `<li>${esc(s.nombre)}
+      ${i ? `<button class="ghost" data-earlier="${i}" aria-label="Adelantar ${esc(s.nombre)}">↑</button>` : ""}
+      <button class="ghost" data-stop="${esc(s.id)}" aria-label="Quitar ${esc(s.nombre)}">×</button></li>`).join("")}</ol>
+    <a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?${esc(args.toString())}">Abrir en Google Maps</a>
+    <button class="ghost" data-reset-walk>Vaciar ruta</button>
+    <p class="small muted">Se guarda en este dispositivo. Confirma la apertura y la preparación del pedido antes de salir.</p>`;
+}
+$("#tab-mapa").addEventListener("click", e => {
+  const b = e.target.closest("[data-stop], [data-earlier], [data-reset-walk]");
+  if (!b) return;
+  if (b.hasAttribute("data-reset-walk")) walk = [];
+  else if (b.hasAttribute("data-earlier")) {
+    const i = Number(b.dataset.earlier);
+    [walk[i-1],walk[i]] = [walk[i],walk[i-1]];
+  } else {
+    const id = b.dataset.stop;
+    if (walk.includes(id)) walk = walk.filter(x => x !== id);
+    else if (walk.length < 5) walk.push(id);
+  }
+  store.set("radar.walk", walk);
+  renderStores();
+});
 function storeMatches(s) {
   const cats = ["especializada", "cadena", "otra"].filter((c) => mapFilters.has(c));
   if (cats.length && !cats.includes(s.categoria)) return false;
+  if (mapFilters.has("pickup") && !s.recogida) return false;
   if (mapFilters.has("liga") && !s.liga) return false;
   for (const f of ["tcg", "vgc", "go"]) if (mapFilters.has(f) && !s.torneos?.[f]) return false;
   if (mapFilters.has("cp") && s.cp !== true) return false;
   return true;
 }
 function renderStores() {
+  renderWalk();
   if (!here) return;
   const radius = +$("#radius").value;
   const list = DATA.tiendas.tiendas.map((s) => ({ ...s, d: km(here, s) }))
@@ -544,9 +598,12 @@ function storeCard(s) {
   return `<div class="card store ${esc(s.categoria)}"><h3>${esc(s.nombre)}</h3>
     <div class="small muted">${s.d.toFixed(1)} km · ${esc(CAT_LABEL[s.categoria])}${s.direccion ? ` · ${esc(s.direccion)}` : ""}</div>
     ${tags.length ? `<div class="tags" style="margin-top:6px">${tags.map((x) => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
+    ${s.recogida ? `<p class="small"><b>Recogida</b> · ${esc(s.recogida)}</p>` : ""}
+    ${s.horario ? `<p class="small">Horario publicado · ${esc(s.horario)}</p>` : ""}
     ${s.verificado ? `<div class="small muted" style="margin-top:4px">Fuente: ${esc(s.verificado)}</div>` : ""}
     <div class="actions"><a class="btn primary" href="${gmaps(s)}" target="_blank" rel="noopener">Cómo llegar</a>
     ${s.web ? `<a class="btn" href="${esc(s.web)}" target="_blank" rel="noopener">Web</a>` : ""}
+    <button class="btn" data-stop="${esc(s.id)}" aria-pressed="${walk.includes(s.id)}" ${walk.length >= 5 && !walk.includes(s.id) ? "disabled" : ""}>${walk.includes(s.id) ? "Quitar de la ruta" : "Añadir a mi ruta"}</button>
     <a class="btn" href="${storeIssue(s)}" target="_blank" rel="noopener">Corregir</a></div></div>`;
 }
 function storeIssue(s) {

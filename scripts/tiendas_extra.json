@@ -438,5 +438,99 @@
     "cp": null,
     "fuente_info": "Localizador oficial de Play! Pokémon (events.pokemon.com), consultado el 22-12-2026: liga registrada.",
     "liga": true
+  },
+  {
+    "nombre": "Magic Barcelona",
+    "ciudad": "Barcelona",
+    "direccion": "Ronda de Sant Pere, 44, Barcelona",
+    "web": "https://www.magicbarcelona.net/compra-tus-cartas/",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026.",
+    "recogida": "Solicítala por mensaje en Cardmarket. Preparación en 24–72 h laborables.",
+    "osm_id": "osm-n5993787485"
+  },
+  {
+    "nombre": "Impact Store",
+    "ciudad": "Barcelona",
+    "direccion": "Carrer de Roger de Llúria, 5, Barcelona",
+    "web": "https://impactstore.es/",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026.",
+    "recogida": "Gratis para pedidos de Cataluña. Espera el correo de confirmación.",
+    "osm_id": "osm-n13391206885"
+  },
+  {
+    "nombre": "GoblinTrader Barcelona Sant Joan",
+    "ciudad": "Barcelona",
+    "direccion": "Passeig de Sant Joan, 17, Barcelona",
+    "web": "https://goblintrader.es/es/content/8-barcelonasj",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026.",
+    "recogida": "Recogida gratuita. Selecciona la sede y confirma la disponibilidad."
+  },
+  {
+    "nombre": "PRISMA Collect & Play",
+    "ciudad": "Barcelona",
+    "direccion": "Carrer de Casp, 63, Barcelona",
+    "web": "https://prismacollectandplay.com/",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026."
+  },
+  {
+    "nombre": "Nunca Es Demasiado TCG Hospitalet",
+    "ciudad": "Hospitalet",
+    "direccion": "Carretera de la Feixa Llarga, 47, L'Hospitalet de Llobregat",
+    "web": "https://nuncaesdemasiadotcg.com/pages/contacto",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026.",
+    "recogida": "Recogida de pedidos en la sede de L’Hospitalet."
+  },
+  {
+    "nombre": "Nunca Es Demasiado TCG Barcelona",
+    "ciudad": "Barcelona",
+    "direccion": "Carrer de Sicília, 174, Barcelona",
+    "web": "https://nuncaesdemasiadotcg.com/pages/contacto",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026."
+  },
+  {
+    "nombre": "Dark Pull",
+    "ciudad": "Hospitalet",
+    "direccion": "Carrer del Crom, 100, L'Hospitalet de Llobregat",
+    "web": "https://www.darkpulltcg.com/es/donde-encontrarnos",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026."
+  },
+  {
+    "nombre": "SuperCollectors",
+    "ciudad": "Barcelona",
+    "direccion": "Carrer d'Europa, 28, Barcelona",
+    "web": "https://www.supercollectors.es/",
+    "categoria": "especializada",
+    "vende_tcg": true,
+    "torneos": {},
+    "cp": null,
+    "fuente_info": "Web de la tienda, 29/12/2026."
   }
 ]

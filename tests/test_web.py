@@ -56,7 +56,7 @@ ENVIOS = {"tiendas": {"uno": {"gratis": 100, "coste": 12.0, "fuente": "https://u
                       "dos": {"gratis": 60, "coste": 3.0, "fuente": "https://dos.es/envios"}}}
 SETS_FILE = {"sets": [{"id": "sv03", "serie": "sv", "abbr": ["OBF"]}, {"id": "sv01", "serie": "sv", "abbr": ["SVI"]}]}
 TIENDAS = {"tiendas": [
-    {"id": "a", "nombre": "Gameria", "lat": 41.3925, "lon": 2.1795, "categoria": "especializada", "direccion": "Ausiàs Marc 52",
+    {"id": "a", "recogida": "Confirmar antes de ir", "nombre": "Gameria", "lat": 41.3925, "lon": 2.1795, "categoria": "especializada", "direccion": "Ausiàs Marc 52",
      "web": "", "torneos": {"tcg": True}, "cp": None, "verificado": "Limitless"},
     {"id": "b", "nombre": "Cadena Centro", "lat": 41.3870, "lon": 2.1700, "categoria": "cadena", "direccion": "", "web": "", "torneos": {}, "cp": None},
     {"id": "c", "nombre": "Tienda Lejana", "lat": 41.60, "lon": 2.30, "categoria": "especializada", "direccion": "", "web": "",
@@ -355,4 +355,37 @@ def test_screenshots(site, browser, scheme):
     page.keyboard.press("Escape")
     page.click("#setPicker")
     page.screenshot(path=str(OUT / f"colecciones-{scheme}.png"))
+    assert not page.errors, page.errors
+
+
+def test_walk_and_pickup(site, browser):
+    page = new_page(browser, site)
+    page.wait_for_selector(".tile")
+    page.click("[data-tab=mapa]")
+    page.click("#storeList [data-stop=a]")
+    page.click("#storeList [data-stop=b]")
+    page.click("[data-earlier]")
+    link = page.locator("#walk a").get_attribute("href")
+    assert "origin=41.387%2C2.17" in link and "travelmode=walking" in link
+    page.reload()
+    page.click("[data-tab=mapa]")
+    page.wait_for_selector("#walk a")
+    assert page.locator("#walk a").get_attribute("href") == link
+    page.click("[data-f=pickup]")
+    assert page.locator("#storeList h3").all_inner_texts() == ["Gameria"]
+    page.click("[data-reset-walk]")
+    assert not page.locator("#walk").is_visible()
+    assert not page.errors, page.errors
+
+
+def test_external_price_includes_shipping(site, browser):
+    page = new_page(browser, site)
+    page.locator(".tile").first.click()
+    page.locator("#detail summary").first.click()
+    page.fill("#outsideTotal", "62.95")
+    assert "2,00" in page.inner_text("#outsideResult") and "menos" in page.inner_text("#outsideResult")
+    page.fill("#outsideTotal", "64.95")
+    assert "coincide" in page.inner_text("#outsideResult")
+    page.fill("#outsideTotal", "0")
+    assert "Revisa" in page.inner_text("#outsideResult")
     assert not page.errors, page.errors
