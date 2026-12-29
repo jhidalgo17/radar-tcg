@@ -82,11 +82,11 @@ def test_catalog_snapshot(capsys):
         for kind in TYPE_LABELS:
             shared = [sorted(v) for (category, _, _), v in images.items() if category == kind and 1 < len(v) <= 5]
             print("SHARED", kind, len(shared), shared[:3])
-        for g in groups:
-            if g["lang"] != "es" or g["type"] not in ("blister", "booster_box"):
-                continue
-            if g["set"] == "30th" or any(w in strip_accents(g["name"]) for w in ("caos creciente", "fuegos fantasmales", "chaos rising")):
-                print("CAPTURA", g["set"], g["type"], g["name"], g["best"])
-                for o in g["offers"]:
-                    if g["type"] == "blister" or o["price"] < 125:
-                        print("DIAG", o["title"], o["price"], o["available"], o["url"], str(o.get("image")).split("/")[-1][:75])
+        for stage, data in [("PUBLISHED", groups), ("SIMULATED", after)]:
+            for g in data:
+                if g["lang"] != "es" or not g["best"] or g["set"] not in ("me04", "me02", "30th"):
+                    continue
+                if g["type"] in ("blister", "booster_box", "bundle") or "2026" in g["name"]:
+                    print(stage, g["set"], g["type"], g["name"], g["best"], g["stores"])
+                    if stage == "SIMULATED" and g["type"] == "booster_box":
+                        print("CAJAS", [o["title"] for o in g["offers"] if o["available"]][:30])

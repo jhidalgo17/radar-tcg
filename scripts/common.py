@@ -94,11 +94,22 @@ def is_pokemon_tcg(title, pokemon_only=False):
     return bool(TCG_HINT.search(t))
 
 
+DAY_2026 = re.compile(r"\b(?:dia (?:de )?pokemon|pokemon day) 2026\b")
+
+
 def product_type(title, fallback="other"):
     t = strip_accents(title)
     if NON_SEALED.search(t):
         return "other"
+    if DAY_2026.search(t) and ("collection" in t or "coleccion" in t):
+        return "collection"
+    if re.match(r"^3 sobres pokemon 30 aniversario (?:espanol|es)$", t):
+        return "bundle"
+    if "sleeved booster" in t and "display" not in t and "box" not in t:
+        return "blister"
     if re.search(r"\b30(?:th|[.º°o ]*aniversario)|celebra(?:tion|cion)\w* 30\b", t):
+        if re.search(r"\b(?:coleccion ex|coleccion con poster)\b", t):
+            return "collection"
         if re.search(r"\b(?:tech sticker|coleccion con pegatinas)\b", t):
             return "blister"
         if re.search(r"\bbundle\b", t) and not re.search(r"\b(?:display|case|box|caja)\b", t):
@@ -282,6 +293,56 @@ def outer_quantity(title):
     return int(next(filter(None, match.groups()))) if match else None
 
 
+# Verified contents for listings whose title omits both count and design.
+BLISTER_CONTENTS = {
+    "kamehousecards.com/products/blister-30th": (2, "eevee"),
+    "kamehousecards.com/products/blister-caos-creciente-y-chaos-rising": (3, "charmeleon"),
+    "1001tcg.com/products/blister-caos-creciente-es": (3, "charmeleon"),
+    "darizard9.com/products/blister-caos-creciente": (1, ""),
+}
+
+
+def blister_family(o, poke, t):
+    sid = o["set"]
+    if re.search(r"\b(?:display|expositor|case|lote|duo|doble|ambos|both|pair|premium|dual|"
+                 r"checklane|jumbo|poster|[2-9] blisters?|pack de [2-9] blisters?)\b", t) or "+" in o["title"] and len(poke) > 1:
+        return None
+    path = re.sub(r"^https?://(?:www\.)?", "", o["url"].split("?")[0]).rstrip("/")
+    count, model = BLISTER_CONTENTS.get(path, (None, ""))
+    qty = re.search(r"\b([123]) ?(?:sobres?|(?:booster )?packs?|boosters?)\b"
+                    r"|\bblister (?:de )?([123])\b", t)
+    if qty:
+        count = int(qty[1] or qty[2])
+    elif re.search(r"\b(?:tri ?pack|triple)\b", t):
+        count = 3
+    elif re.search(r"\b(?:individual|sleeved booster|sobre suelto|blister sobre|sobre blister)\b", t):
+        count = 1
+    elif pack_count(t) and pack_count(t) > 3:
+        return None
+    if sid == "30th":
+        if poke <= {"exeggutor", "lucario"} and (poke or re.search(r"\b(?:stickers?|pegatinas)\b", t)):
+            if count not in (None, 3):
+                return None
+            return ("sticker", next(iter(poke)) if len(poke) == 1 else "unknown")
+        if poke <= {"eevee"} and (count == 2 or (not count and (poke or " moneda " in t))):
+            return ("two-pack", "eevee")
+        return None
+    if re.search(r"\b(?:tech sticker|pegatinas especiales|coin|moneda|pin|carpeta|mini portfolio)\b", t):
+        return None
+    if sid == "me04":
+        if " chamaleon " in t or " charmeleon " in plain(path) or " charmeleon " in plain(o.get("image")):
+            model = "charmeleon"
+        if model == "charmeleon" or poke == {"charmeleon"}:
+            count = count or 3
+        if count == 3 and poke <= {"charmeleon"}:
+            return ("standard", 3, frozenset({"charmeleon"}))
+    if sid == "me02" and count == 3 and not poke and path.startswith("tierkards.com/") and " sneasel " in plain(path):
+        poke = frozenset({"sneasel"})
+    if count in (1, 3) and len(poke) <= 1:
+        return ("standard", count, poke)
+    return None
+
+
 def product_family(o, poke):
     """Match recurring product lines by set, treating outer quantity separately from contents."""
     t = plain(o["title"])
@@ -291,6 +352,10 @@ def product_family(o, poke):
         return ("partner", series[1] if series else "?", poke)
     if not sid:
         return None
+    if kind == "blister":
+        return blister_family(o, poke, t)
+    if kind == "collection" and DAY_2026.search(t):
+        return ("pokemon-day", 2026)
     if kind == "tin" and (MINI_TIN.search(t)
                           or (sid == "30th" and not poke and " latas " in t and " ex " not in t)):
         qty = re.search(r"\b(?:x ?)?(\d{1,2}) ?x? ?(?:mini ?)?(?:latas?|tins?)\b"
@@ -343,10 +408,6 @@ def product_family(o, poke):
             return ("ex", "assorted")
         if " figure " in t or (" ex box " in t and poke in ({"mew"}, {"mewtwo"})):
             return ("figure", poke)
-    if kind == "blister" and (" sticker " in t or " pegatinas " in t):
-        return ("sticker", poke)
-    if kind == "blister" and pack_count(t) == 2:
-        return ("two-pack", poke)
     return None
 
 
@@ -416,6 +477,15 @@ def group_offers(offers, threshold=None, overrides=None):
                 count = size
                 var = var | {"multipack"}
         family = product_family(offer, poke)
+        if family and family[0] in {"standard", "sticker", "two-pack"}:
+            if family[0] == "standard":
+                count = family[1]
+            else:
+                count = 3 if family[0] == "sticker" else 2
+            if re.search(r"\bmega evolution\b", plain(offer["title"])):
+                var = var - {"mega"}
+        if family and family[0] == "pokemon-day":
+            var = var - {"day"}
         if family and family[0] in {"upc", "deck"}:
             var = var - {"day", "night", "ultra"}
         if family and family[0] == "mini":
@@ -525,8 +595,25 @@ def group_offers(offers, threshold=None, overrides=None):
                   and ("multipack" in g["var"] or re.search(r"\d+ (?:cajas|boxes)\b", plain(name)))):
                 name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
         family = g["family"]
+        if family and family[0] == "standard" and g["lang"] == "es" and not g["var"]:
+            expansion = {"me04": "Caos Creciente", "me02": "Fuegos Fantasmales"}.get(g["set"])
+            if expansion:
+                units = "1 sobre" if family[1] == 1 else "3 sobres"
+                promo = next(iter(family[2])).capitalize() if family[2] else "promo por confirmar"
+                name = f"{expansion} · Blíster de {units}"
+                if family[1] > 1 or family[2]:
+                    name += f" · {promo}"
+        if g["lang"] == "es" and g["type"] == "booster_box" and g["count"] in (18, 36) and not g["var"]:
+            if g["set"] in ("me02", "me04"):
+                expansion = "Caos Creciente" if g["set"] == "me04" else "Fuegos Fantasmales"
+                name = f"{expansion} · Caja de {g['count']} sobres"
         if family and g["set"] == "30th" and g["lang"] == "es" and not g["var"]:
-            label = {("upc", "unknown"): "Colección Ultraprémium · modelo por confirmar",
+            label = {("pokemon-day", 2026): "Colección Día de Pokémon 2026",
+                     ("two-pack", "eevee"): "Blíster de 2 sobres · Eevee y moneda",
+                     ("sticker", "unknown"): "Tech Sticker · 3 sobres · promo por confirmar",
+                     ("sticker", "lucario"): "Tech Sticker · 3 sobres · Lucario",
+                     ("sticker", "exeggutor"): "Tech Sticker · 3 sobres · Exeggutor de Alola",
+                     ("upc", "unknown"): "Colección Ultraprémium · modelo por confirmar",
                      ("upc", "espeon"): "Colección Ultraprémium Día (Espeon ex)",
                      ("upc", "umbreon"): "Colección Ultraprémium Noche (Umbreon ex)",
                      ("deck", "espeon"): "Mazo de combate Espeon ex (Victini)",
@@ -657,11 +744,34 @@ BOX_OR_PACK = re.compile(
 def shopify_format(variant):
     """Only treat explicit packaging options as format selectors."""
     value = plain(" ".join(variant.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+    if re.search(r"\b(?:etb|elite trainer|caja (?:de )?entrenador)\b", value):
+        return "etb"
+    if re.search(r"\b(?:blisters?|tripack|checklane)\b", value):
+        return "blister"
+    if re.search(r"\b(?:bundle|6 sobres)\b", value):
+        return "bundle"
     if re.search(r"\b(?:caja|display|booster box|box)\b", value):
         return "booster_box"
-    if re.search(r"\b(?:sobre|booster pack|single pack)\b", value) and not re.search(r"\b(?:[2-9]|\d{2})\s*(?:x|sobre|booster)", value):
-        return "pack"
+    if re.search(r"\b(?:sobre|booster pack|single pack)\b", value) or value.strip() == "pack":
+        if not re.search(r"\b(?:[2-9]|\d{2})\s*(?:x|sobre|booster)", value):
+            return "pack"
     return None
+
+
+FORMAT_LABELS = {"etb": "ETB", "blister": "Blíster", "bundle": "Booster Bundle",
+                 "pack": "Sobre", "booster_box": "Booster Box"}
+
+
+def format_title(title, kind, option=""):
+    if product_type(title) == kind and kind != "blister":
+        return title
+    base = BOX_OR_PACK.sub(" ", title).strip(" -|/")
+    base = re.sub(r"\b(?:etb|elite trainer box|booster bundle|bl[ií]ster)\b", " ", base, flags=re.I)
+    label = FORMAT_LABELS[kind]
+    n = pack_count(option)
+    if n and kind in ("blister", "booster_box"):
+        label += f" {n} sobres"
+    return f"{label} {base.strip()}"
 
 
 MINI_TIN = re.compile(r"\bmini ?(?:latas?|tins?)\b")
@@ -728,7 +838,7 @@ def parse_shopify(payload, base_url):
         mini = MINI_TIN.search(plain(p.get("title")))
         designs = product_type(p.get("title") or "") in DESIGN_TYPES
         formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
-        split = {"pack", "booster_box"} <= formats
+        split = len(formats - {None}) >= 2 and ("pack" in formats or "booster_box" in formats)
         has_partial = False
         for v in variants:
             if any(partial_product(v.get(field)) for field in ("title", "option1", "option2", "option3")):
@@ -738,27 +848,28 @@ def parse_shopify(payload, base_url):
             if price is None:
                 continue
             kind = shopify_format(v) if split else None
+            if split and not kind:
+                # A deposit, accessory or unknown format cannot supply the sealed price.
+                continue
             lang = variant_language(v, names)
             if split and not lang:
                 options = plain(" ".join(v.get(k) or "" for k in ("title", "option1", "option2", "option3")))
                 lang = next((label for word, label in LANG_WORDS.items() if f" {word} " in options), None)
             model = tin_option(v) if mini else selected_design(v) if designs else ""
-            by_variant.setdefault((lang, kind, model), []).append((price, v))
+            size = pack_count(v.get("title") or v.get("option1") or "") if kind in ("blister", "booster_box") else None
+            by_variant.setdefault((lang, kind, model, size), []).append((price, v))
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
         tags = p.get("tags") or []
         tags = tags if isinstance(tags, list) else str(tags).split(",")
         sets = [t.split(":", 1)[1].strip() for t in tags if str(t).lower().startswith("set:")]
         hint = " ".join([p.get("product_type") or ""] + [f"set{s}" for s in sets])
-        choices = [set(plain(model).split()) for _, _, model in by_variant if model]
-        for (lang, kind, model), items in by_variant.items():
+        choices = [set(plain(model).split()) for _, _, model, _ in by_variant if model]
+        for (lang, kind, model, size), items in by_variant.items():
             avail = [x for x in items if x[1].get("available")]
             price, v = min(avail or items, key=lambda x: x[0])
             title = p.get("title", "")
             if kind:
-                base = BOX_OR_PACK.sub(" ", title).strip(" -|/")
-                title = ("Sobre " if kind == "pack" else "Booster Box ") + base
-                if kind == "booster_box" and product_type(p.get("title")) == kind:
-                    title = p["title"]
+                title = format_title(title, kind, v.get("title") or v.get("option1") or "")
             if model and not mini:
                 title = design_title(title, model, choices)
             if model and mini and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
@@ -784,10 +895,37 @@ def parse_shopify(payload, base_url):
     return out
 
 
-def parse_woocommerce(payload):
+def woo_formats(product):
+    """The Store API parent price is the minimum across all variants."""
+    if product_type(html.unescape(product.get("name", ""))) != "booster_box":
+        return {}
+    result = {}
+    for v in product.get("variations") or []:
+        if not isinstance(v, dict) or not v.get("id"):
+            continue
+        options = [a.get("value", "") for a in v.get("attributes", [])]
+        for option in options:
+            kind = shopify_format({"title": option})
+            if kind:
+                result[v["id"]] = kind
+                break
+    return result if {"pack", "booster_box"} <= set(result.values()) else {}
+
+
+def parse_woocommerce(payload, variants=None):
     """Parse the WooCommerce Store API (/wp-json/wc/store/v1/products)."""
     out = []
     for p in payload:
+        formats = woo_formats(p)
+        if formats:
+            for vid, kind in formats.items():
+                child = (variants or {}).get(vid)
+                if not child or not child.get("permalink") or child.get("parent") not in (None, p.get("id")):
+                    continue
+                row = dict(child, name=format_title(html.unescape(p["name"]), kind), variations=[],
+                           images=child.get("images") or p.get("images"))
+                out.extend(parse_woocommerce([row]))
+            continue
         prices = p.get("prices") or {}
         minor = int(prices.get("currency_minor_unit", 2))
         raw = prices.get("price")
@@ -895,6 +1033,8 @@ class SetIndex:
                             for s in sets for k in ("serie_es", "serie_en")} - {""}
 
     def match(self, title, hint=""):
+        if DAY_2026.search(strip_accents(title)) and "30th" in self.by_id:
+            return self.by_id["30th"]
         for code in re.findall(r"set([a-z0-9.\-]+)", strip_accents(hint)):
             if code in self.by_id:
                 return self.by_id[code]
