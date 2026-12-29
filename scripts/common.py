@@ -194,6 +194,7 @@ VARIANTS = {
     "ultra": r"\bultra",
     "super": r"\bsuper[ -]?premium",
     "mystery": r"\b(?:mystery|misterio|sorpresa)\b",
+    "case": r"\b(?:sealed case|case of|master case|caja master|case sellad[oa])\b",
     "center": r"\bpokemon cent(?:er|re)\b",
     "opened": r"\b(?:abiert[oa]s?|opened|unsealed|sin precinto)\b",
     "mini": r"\bmini[ -]?(?:latas?|tins?)\b",
@@ -270,6 +271,8 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g["var"] != var and not (offer["type"] in SET_UNIQUE_TYPES and g["var"] - {"mega", "ultra", "super"} == var - {"mega", "ultra", "super"}):
                 continue  # damaged, Latin American, Mega, Ultra vs Super Premium…
+            if offer["type"] == "etb" and poke and g["poke"] and poke != g["poke"]:
+                continue  # Koraidon and Miraidon, even if a generic ETB was listed first
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
             # Identical titles can have widely different prices, especially when sold out.
@@ -298,6 +301,8 @@ def group_offers(offers, threshold=None, overrides=None):
             best["names"].add(name)
             best["set"] = best["set"] or offer.get("set")
             best["count"] = best["count"] or count
+            if offer["type"] == "etb" and not best["poke"]:
+                best["poke"] = poke
             best["tokens"] |= tok if not forced else set()
             continue
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
