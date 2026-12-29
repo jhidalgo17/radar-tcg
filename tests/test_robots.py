@@ -699,3 +699,49 @@ def test_display_parent_does_not_turn_selected_tin_into_ten():
     groups = group_offers([dict(o, set="30th", lang="es", store="s", type="tin") for o in offers])
     assert len(groups) == 2 and groups[1]["best"] is None
     assert "10 minilatas" in groups[1]["name"]
+
+
+def test_cartadia_models_merge_with_day_night_aliases_and_keep_links():
+    p = {"title": "Colección Ultra Premium Celebración 30 Aniversario - Español",
+         "handle": "upc", "options": [{"name": "Diseño"}],
+         "variants": [{"id": i, "price": "379.90", "option1": model, "available": True,
+                       "featured_image": {"src": f"{i}.jpg"}}
+                      for i, model in enumerate(["Umbreon EX", "Espeon EX"], 1)]}
+    items = parse_shopify({"products": [p]}, "https://cartadia.com")
+    offers = [dict(o, set="30th", lang="es", store="cartadia", type="upc") for o in items]
+    for i, title in enumerate(["Ultra Premium Espeon", "Ultraprémium Día", "Ultra Premium Día Espeon ex",
+                               "UPC Umbreon", "Ultra-Premium Collection Night", "Ultraprémium Noche"]):
+        offers.append(listing("30 Aniversario " + title, str(i), set="30th", price=400))
+    groups = group_offers(offers)
+    assert len(groups) == 2
+    for g in groups:
+        day = "Día" in g["name"]
+        assert ("Espeon" if day else "Noche (Umbreon") in g["name"]
+        assert g["stores"] == 4 and g["best"] == 379.9
+        first = g["offers"][0]
+        assert first["url"].endswith("?variant=2" if day else "?variant=1")
+        assert first["image"] == ("2.jpg" if day else "1.jpg")
+
+
+def test_anniversary_deck_aliases_do_not_leak_into_other_formats():
+    names = ["Victini", "Espeon ex", "Zeraora", "Umbreon ex", ""]
+    offers = [listing("30th Battle Deck " + t, t, set="30th") for t in names]
+    groups = group_offers(offers)
+    assert sorted(g["stores"] for g in groups) == [1, 2, 2]
+    assert any("por confirmar" in g["name"] and g["stores"] == 1 for g in groups)
+    assert len(group_offers([dict(o, set="sv1") for o in offers])) == 5
+    names = ["Espeon", "Noche", "Día dañada", "Día y Noche", "Día x2", "Victini", ""]
+    assert len(group_offers([listing("30th UPC " + t, t, set="30th") for t in names])) == 7
+
+
+def test_shopify_model_stock_is_not_shared_between_options():
+    for parent, models in [("Caja ex Sylveon o Greninja", ["Sylveon", "Greninja"]),
+                           ("Battle Deck", ["Espeon", "Umbreon"]), ("UPC Día/Noche", ["Día", "Noche"]),
+                           ("ETB", ["Koraidon", "Miraidon"]), ("Blister", ["Pikachu", "Eevee"])]:
+        p = {"title": parent, "handle": "x", "options": ["Idioma", "Diseño"],
+             "variants": [{"id": i, "option1": "Español", "option2": model, "price": 30+i, "available": bool(i)}
+                          for i, model in enumerate(models)]}
+        items = parse_shopify({"products": [p]}, "https://shop.example")
+        groups = group_offers([dict(o, set="30th", lang="es", store="s", type=product_type(parent)) for o in items])
+        assert [g["best"] for g in groups] == [31, None], parent
+        assert models[0] not in groups[0]["offers"][0]["title"]

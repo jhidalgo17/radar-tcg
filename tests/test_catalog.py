@@ -65,7 +65,6 @@ def test_catalog_snapshot(capsys):
         for g in anniversary:
             active = {o["store"] for o in g["offers"] if o["available"] and not o.get("viejo")}
             print("LIVE30", g["type"], g["best"], len(active), "active stores", g["name"])
-        for g in groups:
+        for g in after:
             if g.get("set") == "30th" and g["type"] in ("upc", "deck") and g["lang"] == "es":
-                for o in g["offers"]:
-                    print("DIAG30", o["title"], o["price"], o["available"], o["url"], o.get("gtin"))
+                print("MODEL30", g["name"], g["best"], g["stores"])

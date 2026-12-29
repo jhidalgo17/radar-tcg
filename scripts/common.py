@@ -302,6 +302,25 @@ def product_family(o, poke):
         return ("mini", n or 1, poke, detail)
     if sid != "30th":
         return None
+    if kind in {"upc", "deck"}:
+        # The old deck codenames do not identify UPCs or other expansions.
+        aliases = {"espeon": "espeon", "umbreon": "umbreon"}
+        if kind == "deck":
+            aliases.update(victini="espeon", zeraora="umbreon")
+        elif not re.search(r"\b(?:ultra ?premium|upc)\b", t):
+            return None
+        else:
+            aliases.update(dia="espeon", day="espeon", noche="umbreon", night="umbreon")
+        models = {aliases[w] for w in t.split() if w in aliases}
+        if poke - aliases.keys() or re.search(
+                r"\b(?:lote|pack de [2-9]|duo|pair|ambos|both|doble|[2-9]x|x ?[2-9]|[2-9] (?:mazos|decks|cajas|upcs|uds|unidades)|aleatorio|random|surtido)\b", t):
+            return None
+        if len(models) == 1:
+            return (kind, next(iter(models)))
+        if not models and kind == "upc":
+            return ("upc", "unknown")
+        if not models and kind == "deck" and re.search(r"\b(?:battle decks?|mazo de combate|baraja combate)\b", t):
+            return ("deck", "unknown")
     if kind == "collection":
         if re.search(r"\bposter(?:es|s)?\b", t) and poke <= {"articuno", "moltres", "zapdos"}:
             return ("poster",)
@@ -369,6 +388,8 @@ def group_offers(offers, threshold=None, overrides=None):
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
         family = product_family(offer, poke)
+        if family and family[0] in {"upc", "deck"}:
+            var = var - {"day", "night", "ultra"}
         if family and family[0] == "mini":
             count = family[1]
             var = var - {"mini", "display", "case", "multipack"}
@@ -477,7 +498,13 @@ def group_offers(offers, threshold=None, overrides=None):
                 name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
         family = g["family"]
         if family and g["set"] == "30th" and g["lang"] == "es" and not g["var"]:
-            label = {("poster",): "Colección con póster", ("ex", "assorted"): "Caja ex · modelo por confirmar",
+            label = {("upc", "unknown"): "Colección Ultraprémium · modelo por confirmar",
+                     ("upc", "espeon"): "Colección Ultraprémium Día (Espeon ex)",
+                     ("upc", "umbreon"): "Colección Ultraprémium Noche (Umbreon ex)",
+                     ("deck", "espeon"): "Mazo de combate Espeon ex (Victini)",
+                     ("deck", "umbreon"): "Mazo de combate Umbreon ex (Zeraora)",
+                     ("deck", "unknown"): "Mazo de combate · modelo por confirmar",
+                     ("poster",): "Colección con póster", ("ex", "assorted"): "Caja ex · modelo por confirmar",
                      ("ex", "sylveon"): "Caja Sylveon ex", ("ex", "greninja"): "Caja Greninja ex",
                      ("mini", 1, frozenset(), ""): "Minilata · 1 unidad (diseño según tienda)"}.get(family)
             if family[0] == "mini" and not family[2] and not family[3]:
@@ -628,6 +655,25 @@ def tin_option(v):
     return ""
 
 
+MODEL_CHOICE = re.compile(r"\b(\w+)(?: ex)?(?:\s*/\s*|\s+(?:o|or)\s+)(\w+)(?: ex)?\b", re.I)
+
+
+def drop_choice(match):
+    words = {strip_accents(w) for w in match.groups()}
+    return "" if words <= POKEMON or words <= {"dia", "day", "noche", "night"} else match[0]
+
+
+def selected_design(v):
+    """Recognize actual model options, never invent a second SKU from the parent."""
+    options = [v.get(f"option{i}") for i in range(1, 4)]
+    for option in options if any(options) else [v.get("title")]:
+        if not option or plain(option) == " default title ":
+            continue
+        if pokemon_in(option) or re.search(r"\b(?:dia|noche|day|night)\b", plain(option)):
+            return option
+    return ""
+
+
 def parse_shopify(payload, base_url):
     """Compare prices within the same language and packaging only."""
     out = []
@@ -638,6 +684,7 @@ def parse_shopify(payload, base_url):
         names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
         by_variant = {}
         mini = MINI_TIN.search(plain(p.get("title")))
+        designs = product_type(p.get("title") or "") in {"upc", "deck", "collection", "tin", "blister", "etb"}
         formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
         split = {"pack", "booster_box"} <= formats
         has_partial = False
@@ -653,7 +700,7 @@ def parse_shopify(payload, base_url):
             if split and not lang:
                 options = plain(" ".join(v.get(k) or "" for k in ("title", "option1", "option2", "option3")))
                 lang = next((label for word, label in LANG_WORDS.items() if f" {word} " in options), None)
-            model = tin_option(v) if mini else ""
+            model = tin_option(v) if mini else selected_design(v) if designs else ""
             by_variant.setdefault((lang, kind, model), []).append((price, v))
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
         tags = p.get("tags") or []
@@ -669,7 +716,11 @@ def parse_shopify(payload, base_url):
                 title = ("Sobre " if kind == "pack" else "Booster Box ") + base
                 if kind == "booster_box" and product_type(p.get("title")) == kind:
                     title = p["title"]
-            if model and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
+            if model and not mini:
+                # A parent title may list all selectable designs. Remove only an
+                # explicit choice; "A + B" can be a real two-box pack.
+                title = MODEL_CHOICE.sub(drop_choice, title).strip(" –-|")
+            if model and mini and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
                 # Shopify can name the parent after the whole display and sell single designs below it.
                 title = re.sub(r"\b(?:sealed )?(?:display|case|expositor)(?: precintado)?"
                                r"(?:\s*[\[(]?(?:de |of )?\d{1,2}(?:x| (?:mini )?(?:tins?|latas?))?[\])]?)?",
@@ -678,7 +729,7 @@ def parse_shopify(payload, base_url):
                 title += f" – {model}"
             title += f" ({lang})" if lang else ""
             url = f"{base_url.rstrip('/')}/products/{p.get('handle')}"
-            if (len(by_variant) > 1 or has_partial) and v.get("id") is not None:
+            if (len(by_variant) > 1 or has_partial or model) and v.get("id") is not None:
                 url += f"?variant={v.get('id')}"
             selected = v.get("featured_image")
             image = selected.get("src") if isinstance(selected, dict) else None
