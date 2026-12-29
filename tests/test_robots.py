@@ -609,3 +609,13 @@ def test_bilingual_titles_across_sections(monkeypatch):
         b = listing("Prismatic Evolutions " + label + " Eevee ES", "b", type=kind, set="sv08.5")
         c = dict(b, lang="en", url="c")
         assert len(group_offers([a, b, c], threshold=0.95)) == 2, kind
+
+
+def test_sold_out_premium_stays_inside_the_live_listing():
+    old = listing("Pokémon TCG: Prismatic Evolutions Super-Premium Collection (Español)", "old",
+                  price=66, available=False, set="sv08.5")
+    for title in ("Colección Superprémium Evoluciones Prismáticas", "Super Premium Prismatic Evolutions"):
+        live = listing(title, "now", price=179.95, set="sv08.5")
+        groups = group_offers([old, live])
+        assert len(groups) == 1 and groups[0]["best"] == 179.95
+        assert groups[0]["offers"] == [live, old]

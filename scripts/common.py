@@ -325,8 +325,11 @@ def group_offers(offers, threshold=None, overrides=None):
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
             if identity and identity in g["identities"] and g["set"] == offer.get("set"):
-                reference = g["offers"][0]["price"]
-                if reference / 2.2 <= offer["price"] <= reference * 2.2:
+                reference = next((o["price"] for o in g["offers"] if o["available"]), g["offers"][0]["price"])
+                # A sold-out historical quote cannot lower the current best price.
+                historical_spc = identity[0] == "spc" and (
+                    not offer["available"] or not any(o["available"] for o in g["offers"]))
+                if historical_spc or reference / 2.2 <= offer["price"] <= reference * 2.2:
                     best, best_score = g, 1.0
                     break
             # Identical titles can have widely different prices, especially when sold out.
