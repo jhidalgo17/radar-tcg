@@ -619,3 +619,83 @@ def test_sold_out_premium_stays_inside_the_live_listing():
         groups = group_offers([old, live])
         assert len(groups) == 1 and groups[0]["best"] == 179.95
         assert groups[0]["offers"] == [live, old]
+
+
+def test_anniversary_mini_tins_in_one_listing():
+    names = ["Minilata Celebración 30.º Aniversario", "Mini Lata Celebraciones 30 Aniversario | Celebrations 30th (Español)",
+             "Pokémon 30th Celebration Mini Tin", "Pokémon 30 Aniversario - Mini latas (Español)",
+             "POKEMON TCG 30th Mini Tins ESPAÑOL", "Pokemon Celebración 30Th Aniversario Latas (Español)",
+             "Pokémon 30.º Aniversario – Minilata con 2 sobres en español"]
+    offers = [listing(t, str(i), set="30th", price=18.8 + i) for i, t in enumerate(names)]
+    for name in ("Caja 10 Mini Latas", "Pack de 2 minilatas", "Minilata Pikachu", "Sylveon ex Tin", "Minilata dañada"):
+        offers.append(listing(name, name, set="30th", price=22))
+    offers.append(dict(offers[0], url="uk", lang="en"))
+    groups = group_offers(offers)
+    assert len(groups) == 7
+    assert groups[0]["stores"] == 7 and groups[0]["best"] == 18.8
+    assert "1 unidad" in groups[0]["name"]
+
+
+def test_anniversary_boxes_and_numbered_series():
+    names = ["30 Aniversario ex Box Pokémon TCG", "Colección Sylveon o Greninja ex 30º Aniversario",
+             "Caja Greninja ex", "Caja Sylveon ex", "Pack 2 cajas Sylveon y Greninja ex",
+             "First Partner Illustration Collection Series 1", "First Partner Illustration Collection Series 2",
+             "Pokémon TCG 30th First Partner Illustration Collection Serie 2",
+             "30th Poster Collection", "Colección con póster 30 Aniversario (Articuno, Zapdos y Moltres)"]
+    groups = group_offers([listing(t, str(i), set="30th") for i, t in enumerate(names)])
+    assert sorted(sorted(o["url"] for o in g["offers"]) for g in groups) == [
+        ["0", "1"], ["2"], ["3"], ["4"], ["5"], ["6", "7"], ["8", "9"]]
+
+
+def test_barcode_check_and_compatible_groups():
+    from common import gtin_fields
+    assert gtin_fields({"barcode": "4006381333931"}) == {"gtin": "04006381333931"}
+    assert gtin_fields({"gtin13": "4006381333930"}) == {}
+    assert gtin_fields({"sku": "4006381333931"}) == {}
+    a = listing("Colección Aventura", "a", gtin="04006381333931")
+    b = listing("Caja de regalo", "b", gtin="04006381333931")
+    c = dict(a, url="c", gtin="05901234123457")
+    assert len(group_offers([a, b])) == 1
+    assert len(group_offers([a, c])) == 2
+    assert len(group_offers([a, dict(b, lang="en")])) == 2
+
+
+def test_mini_tin_options_retain_variant_image_link_and_price():
+    p = {"title": "30th Mini Tins", "handle": "mini", "options": [{"name": "Modelo"}],
+         "variants": [{"id": i, "price": str(price), "option1": model, "available": True,
+                       "featured_image": {"src": f"{i}.jpg"}}
+                      for i, (model, price) in enumerate([("Pikachu (Day)", 20), ("Pikachu (Night)", 25),
+                                                         ("Display de 10", 199), ("Aleatorio", 19)], 1)]}
+    items = parse_shopify({"products": [p]}, "https://shop.example")
+    assert len(items) == 4 and len({o["url"] for o in items}) == 4
+    assert items[1]["image"] == "2.jpg" and items[1]["price"] == 25
+    groups = group_offers([dict(o, set="30th", lang="es", store="s", type="tin") for o in items])
+    assert len(groups) == 4
+    assert any("10 minilatas" in g["name"] and g["best"] == 199 for g in groups)
+
+
+def test_tin_five_packs_keep_colours_and_no_merging_with_contents():
+    offers = [listing(t, str(i), set="30th", price=25) for i, t in enumerate([
+        "30 Aniversario 5 Pack Mini Tin Morado", "30 Aniversario 5 Pack Mini Tin Verde",
+        "Minilata con 2 sobres", "Pack de 2 minilatas", "10 Mini Tins Display", "30th Mini Tins CASE"])]
+    assert len(group_offers(offers)) == 6
+
+
+def test_shop_feeds_keep_valid_global_codes():
+    code = "4006381333931"
+    shop = parse_shopify({"products": [{"title": "ETB", "handle": "x",
+                                       "variants": [{"price": 55, "barcode": code}]}]}, "https://shop.example")
+    woo = parse_woocommerce([{"name": "ETB", "prices": {"price": "5500"}, "global_unique_id": code}])
+    page = '<script type="application/ld+json">{"@type":"Product","gtin13":"4006381333931","offers":{"price":55}}</script>'
+    assert [o["gtin"] for o in shop + woo + parse_jsonld(page, "url")] == ["04006381333931"] * 3
+
+
+def test_display_parent_does_not_turn_selected_tin_into_ten():
+    p = {"title": "30th Mini Tin Display (10 Mini Tins)", "handle": "mini",
+         "variants": [{"id": 1, "option1": "Pikachu", "price": "16.95", "available": True},
+                      {"id": 2, "option1": "Display de 10", "price": "209", "available": False}]}
+    offers = parse_shopify({"products": [p]}, "https://shop.example")
+    assert "Display" not in offers[0]["title"] and "10" not in offers[0]["title"]
+    groups = group_offers([dict(o, set="30th", lang="es", store="s", type="tin") for o in offers])
+    assert len(groups) == 2 and groups[1]["best"] is None
+    assert "10 minilatas" in groups[1]["name"]
