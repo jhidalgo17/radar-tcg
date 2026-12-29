@@ -572,3 +572,16 @@ def test_non_pokemon_in_mixed_shop_and_collection_displays():
                   "Weiß Schwarz Booster Box", "Eevee Display Blind Box"]:
         assert not is_pokemon_tcg(title, pokemon_only=True)
     assert product_type("Premium Giratina Card Display (2 Sobres)") == "collection"
+
+
+def test_shopify_pack_price_does_not_replace_booster_box():
+    p = {"title": "Caja 30 Sobres Dynamax Clash - Flame (CS1bC)", "product_type": "Booster Box",
+         "handle": "flame", "options": [{"name": "Formato"}],
+         "variants": [{"id": 11, "option1": "Sobre Chino", "price": "3.90", "available": True},
+                      {"id": 12, "option1": "Caja 30 Sobres Chino", "price": "99.90", "available": False}]}
+    pack, box = parse_shopify({"products": [p]}, "https://example.org")
+    assert product_type(pack["title"], product_type(pack["hint"])) == "pack"
+    assert product_type(box["title"]) == "booster_box"
+    assert pack["available"] and not box["available"] and box["price"] == 99.90
+    assert pack["url"].endswith("variant=11") and box["url"].endswith("variant=12")
+    assert language(pack["title"]) == language(box["title"]) == "zh"

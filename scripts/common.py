@@ -193,6 +193,7 @@ VARIANTS = {
     "ultra": r"\bultra|\bupc\b",
     "super": r"\bsuper[ -]?premium|\bspc\b",
     "mystery": r"\b(?:mystery|misterio|sorpresa)\b",
+    "multipack": r"\b(?:pack|lote|set)\s+(?:de |of )?(?:[2-9]|\d{2})\s+(?:super|ultra|cajas|etb|latas|mini|colecciones|blisters|mazos)\b",
     "case": r"\b(?:case|caja master|carton sellado|(?:[2-9]|\d{2}) (?:cajas|boxes|etbs|bundles))\b",
     "center": r"\bpokemon cent(?:er|re)\b",
     "opened": r"\b(?:abiert[oa]s?|opened|unsealed|sin precinto)\b",
@@ -226,6 +227,9 @@ SET_UNIQUE_TYPES = {"etb", "booster_box", "bundle", "pack"}
 
 def pack_count(title):
     t = strip_accents(title)
+    match = re.search(r"\b(?:pack|lote|set)\s+(?:de |of )?(\d{1,2})\s+(?:super|ultra|cajas|etb|latas|mini|colecciones|blisters|mazos)\b", t)
+    if match:
+        return int(match[1])
     match = re.search(r"\b(?:case (?:of )?|lote de |pack de |x)?(\d{1,2})\s*(?:cajas|boxes|etbs|bundles|blisters|unidades|uds)\b", t)
     if match:
         return int(match[1])
@@ -464,15 +468,32 @@ def partial_product(text):
     return bool(PART_ONLY.search(plain(text)))
 
 
+BOX_OR_PACK = re.compile(
+    r"\b(?:caja(?: de)?(?: \d+)? sobres?|booster box|display|booster packs?|sobre suelto|sobre)\b", re.I
+)
+
+
+def shopify_format(variant):
+    """Only treat explicit packaging options as format selectors."""
+    value = plain(" ".join(variant.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+    if re.search(r"\b(?:caja|display|booster box|box)\b", value):
+        return "booster_box"
+    if re.search(r"\b(?:sobre|booster pack|single pack)\b", value) and not re.search(r"\b(?:[2-9]|\d{2})\s*(?:x|sobre|booster)", value):
+        return "pack"
+    return None
+
+
 def parse_shopify(payload, base_url):
-    """Parse a Shopify /products.json page. Language variants become separate offers."""
+    """Compare prices within the same language and packaging only."""
     out = []
     for p in payload.get("products", []):
         variants = p.get("variants") or []
         if not variants:
             continue
         names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
-        by_lang = {}
+        by_variant = {}
+        formats = {shopify_format(v) for v in variants}
+        split = {"pack", "booster_box"} <= formats
         has_partial = False
         for v in variants:
             if any(partial_product(v.get(field)) for field in ("title", "option1", "option2", "option3")):
@@ -481,21 +502,32 @@ def parse_shopify(payload, base_url):
             price = parse_price(v.get("price"))
             if price is None:
                 continue
-            by_lang.setdefault(variant_language(v, names), []).append((price, v))
+            kind = shopify_format(v) if split else None
+            lang = variant_language(v, names)
+            if split and not lang:
+                options = plain(" ".join(v.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+                lang = next((label for word, label in LANG_WORDS.items() if f" {word} " in options), None)
+            by_variant.setdefault((lang, kind), []).append((price, v))
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
         tags = p.get("tags") or []
         tags = tags if isinstance(tags, list) else str(tags).split(",")
         sets = [t.split(":", 1)[1].strip() for t in tags if str(t).lower().startswith("set:")]
         hint = " ".join([p.get("product_type") or ""] + [f"set{s}" for s in sets])
-        for lang, items in by_lang.items():
+        for (lang, kind), items in by_variant.items():
             avail = [x for x in items if x[1].get("available")]
             price, v = min(avail or items, key=lambda x: x[0])
-            title = p.get("title", "") + (f" ({lang})" if lang else "")
+            title = p.get("title", "")
+            if kind:
+                base = BOX_OR_PACK.sub(" ", title).strip(" -|/")
+                title = ("Sobre " if kind == "pack" else "Booster Box ") + base
+                if kind == "booster_box" and product_type(p.get("title")) == kind:
+                    title = p["title"]
+            title += f" ({lang})" if lang else ""
             url = f"{base_url.rstrip('/')}/products/{p.get('handle')}"
-            if (len(by_lang) > 1 or has_partial) and v.get("id") is not None:
+            if (len(by_variant) > 1 or has_partial) and v.get("id") is not None:
                 url += f"?variant={v.get('id')}"
             out.append({"title": title, "price": price, "available": bool(avail), "url": url,
-                        "image": img, "hint": hint})
+                        "image": img, "hint": " ".join(f"set{s}" for s in sets) if kind else hint})
     return out
 
 
