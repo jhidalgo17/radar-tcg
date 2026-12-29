@@ -87,7 +87,17 @@ def match_photos(groups, cache):
     return out, pairs
 
 
-def evaluate(g, cache):
+def reference_key(g):
+    """The text matcher can split an outlier into its own group before scoring."""
+    p = g["_profile"]
+    if not g["set"] or g["lang"] == "?" or p["forced"] or p["flags"]:
+        return None
+    if not p["family"] and g["type"] not in ("etb", "booster_box", "pack", "bundle"):
+        return None
+    return (g["lang"], g["type"], g["set"], p["count"], tuple(p["pokemon"]), json.dumps(p["family"]))
+
+
+def evaluate(g, cache, related):
     shops = {}
     for o in g["offers"]:
         o.pop("priceReview", None)
@@ -104,11 +114,12 @@ def evaluate(g, cache):
         reasons.append("familia identificada")
     if g.get("visualMatch"):
         reasons.append("coincidencia visual")
+    reference = related.get(reference_key(g), shops)
     checked = 0
     for o in g["offers"]:
         if o.get("image") and cache.get(photo_id(o["image"]), {}).get("h"):
             checked += 1
-        others = [min(values) for s, values in shops.items() if s != o["store"]]
+        others = [min(values) for s, values in reference.items() if s != o["store"]]
         if len(others) >= 3 and o["available"] and not o.get("viejo"):
             ref = median(others)
             if o["price"] < ref * .30 or o["price"] > ref * 4:
@@ -141,15 +152,38 @@ def build(groups, previous, cache, registry, overrides):
             claims.append({"key": key, "offers": g["offers"]})
             occupied.add(key)
     stable_keys(groups, claims, forced=set(overrides.values()))
-    catalogue, signatures = {}, {}
+    related = defaultdict(lambda: defaultdict(list))
+    for g in groups:
+        key = reference_key(g)
+        if key is not None:
+            for o in g["offers"]:
+                if o["available"] and not o.get("viejo"):
+                    related[key][o["store"]].append(o["price"])
+    # Preserve old alert links only for an unambiguous many-to-one merge.
+    targets = defaultdict(set)
+    live_keys = {g["key"] for g in groups}
+    for g in groups:
+        for o in g["offers"]:
+            if o["url"] in old:
+                targets[old[o["url"]]].add(g["key"])
+    aliases = defaultdict(set)
+    for old_group in previous:
+        target = targets[old_group["key"]]
+        if len(target) == 1:
+            aliases[next(iter(target))].update({old_group["key"], *old_group.get("aliases", [])} - live_keys)
+    catalogue = {}
+    # A missing retailer must not erase the identity of a temporarily absent SKU.
+    signatures = {sig: key for sig, key in registry.items() if key not in live_keys and sig not in counts}
     for g in groups:
         sig = signature(g)
         if counts[sig] == 1:
             signatures[sig] = g["key"]
-        reasons = evaluate(g, cache)
+        if aliases[g["key"]]:
+            g["aliases"] = sorted(aliases[g["key"]])
+        reasons = evaluate(g, cache, related)
         p = g.pop("_profile")
         catalogue[g["key"]] = {"name": g["name"], "set": g["set"], "type": g["type"], "lang": g["lang"],
-                               "reasons": reasons, **{k: v for k, v in p.items() if v and k != "forced"}}
+                               "reasons": reasons, "confidence": g["confidence"], **{k: v for k, v in p.items() if v and k != "forced"}}
     review = [{"a": a["name"], "b": b["key"], "distance": d, "merged": join,
                **({} if join else {"key": a["key"]})} for a, b, d, join in pairs]
     print("MASTER", len(catalogue), "products", len(review), "pairs", sum(p["merged"] for p in review), "merged",

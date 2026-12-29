@@ -441,9 +441,10 @@ $("#alertDialog").addEventListener("close", () => {
 });
 function groupForAlert(a) {
   if (byKey[a.key]) return byKey[a.key];
-  // the grouping can change when stores rename products: fall back to the same name, language and type
-  return DATA.precios.grupos.find((g) => g.name === a.name && g.lang === (a.lang ?? g.lang)) ||
-    DATA.precios.grupos.find((g) => a.set && g.set === a.set && g.type === a.type && g.lang === a.lang) || null;
+  // Do not move an old alert to a different model in the same set.
+  const matches = DATA.precios.grupos.filter(g => g.name === a.name && (!a.lang || g.lang === a.lang)
+    && (!a.type || g.type === a.type) && (!a.set || g.set === a.set));
+  return matches.length === 1 ? matches[0] : null;
 }
 function alertMet(a, g) {
   const best = g && bestPriceOf(g); if (!best) return false;
@@ -702,6 +703,7 @@ $("#placeForm").addEventListener("submit", async (e) => {
   // first day the robot saw anything: products seen that day are not "new", they were just the first scan
   DATA.primera = precios.grupos.reduce((m, g) => (g.visto && (!m || g.visto < m) ? g.visto : m), null)?.slice(0, 10);
   byKey = Object.fromEntries(precios.grupos.map((g) => [g.key, g]));
+  for (const g of precios.grupos) for (const alias of g.aliases || []) byKey[alias] ??= g;
   indexPhotos(precios.grupos);
   fillStores(); renderChips(); renderList(); renderStatus(); renderAlertCount(); renderNewCount();
   const tab = location.hash.slice(1);

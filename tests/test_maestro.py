@@ -78,3 +78,13 @@ def test_abnormal_price_is_inspectable_but_not_best():
     group["offers"].append(offers[0])
     groups, _ = build([group], [], {}, {}, {})
     assert groups[0]["best"] == 55 and offers[0]["priceReview"]
+
+
+def test_split_price_outlier_and_old_key_aliases():
+    offers = [product("ETB", str(i), price, type="etb") for i, price in enumerate([5, 55, 60, 59])]
+    offers[0]["title"] = "ETB oferta"
+    previous = [{"key": "old1", "offers": offers[1:3]}, {"key": "old2", "offers": offers[3:]}]
+    groups, _ = build(group_offers(offers, profiles=True), previous, {}, {}, {})
+    assert len(groups) == 2
+    assert next(g for g in groups if g["key"] == "old1")["aliases"] == ["old2"]
+    assert offers[0]["priceReview"] and {g["best"] for g in groups} == {None, 55}
