@@ -3,7 +3,6 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import sys
-import warnings
 
 import pytest
 
@@ -17,7 +16,7 @@ def repeated_names(groups):
     return sum(n > 1 for n in counts.values())
 
 
-def test_catalog_snapshot():
+def test_catalog_snapshot(capsys):
     path = ROOT / "docs/data/precios.json"
     if not path.exists():
         pytest.skip("No generated snapshot in checkout")
@@ -29,12 +28,7 @@ def test_catalog_snapshot():
         title = o["title"]
         if not is_pokemon_tcg(title, True):
             continue
-        kind = product_type(title)
-        if kind == "other" and o["type"] != "other":
-            # Keep metadata-only formats unless the title explicitly rules out a normal pack.
-            from common import variants
-            if not variants(title) & {"promo", "mystery"}:
-                kind = o["type"]
+        kind = product_type(title, o["type"])
         if kind != o["type"]:
             changes[o["type"], kind] += 1
         buckets[kind, o["lang"]].append(dict(o, type=kind))
@@ -44,5 +38,6 @@ def test_catalog_snapshot():
         assert len({o["set"] for o in g["offers"] if o.get("set")}) <= 1
         assert len({o["url"] for o in g["offers"]}) == len(g["offers"])
     assert {o["url"] for o in kept} == {o["url"] for b in buckets.values() for o in b if o["price"] > 0}
-    warnings.warn(f"RADAR {len(offers)} -> {len(kept)} offers, {len(groups)} -> {len(after)} groups, "
-                  f"{repeated_names(groups)} -> {repeated_names(after)} repeated names, {changes.most_common(15)}", stacklevel=1)
+    with capsys.disabled():
+        print(f"RADAR {len(offers)} -> {len(kept)} offers, {len(groups)} -> {len(after)} groups, "
+              f"{repeated_names(groups)} -> {repeated_names(after)} repeated names, {sum(changes.values())} changes {changes.most_common(15)}")

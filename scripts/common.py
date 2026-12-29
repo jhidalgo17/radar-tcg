@@ -50,7 +50,7 @@ TYPES = [
     ("collection", r"caja\b|box\b|premium"),
     ("other", r"\bmystery\b|\bmisterio(?:s[oa]s?)?\b|\bsorpresa\b|\bpromo(?:cional)?s?\b"),
     ("bundle", r"\b(?:[2-9]|\d{2})[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?)\b|"
-               r"\b(?:x[2-9]|[2-9]x)\s+(?:sobre|booster)|\b(?:sobre|booster pack)s?\s+x[2-9]\b"),
+               r"\b(?:x(?:[2-9]|\d{2})|(?:[2-9]|\d{2})x)\s*(?:sobre|booster)|\b(?:sobre|booster pack)s?\s+x(?:[2-9]|\d{2})\b"),
     ("pack", r"\bsobre\b|\bbooster[ -]?pack\b|\bbooster\b"),
 ]
 TYPE_LABELS = {
@@ -91,14 +91,17 @@ def is_pokemon_tcg(title, pokemon_only=False):
     return bool(TCG_HINT.search(t))
 
 
-def product_type(title):
+def product_type(title, fallback="other"):
     t = strip_accents(title)
     if NON_SEALED.search(t):
         return "other"
     for key, pattern in TYPES:
         if re.search(pattern, t):
+            # A generic "booster" in the name can refer to an entire box.
+            if key == "pack" and fallback not in {"other", "pack"}:
+                return fallback
             return key
-    return "other"
+    return fallback
 
 
 # Official Spanish product wording: a title with these and no other language mark is Spanish.
@@ -152,6 +155,9 @@ def language(title, default="?"):
     t = strip_accents(title)
     for key, pattern in LANGS:
         if re.search(pattern, t):
+            # A generic "booster" in the name can refer to an entire box.
+            if key == "pack" and fallback not in {"other", "pack"}:
+                return fallback
             return key
     if SPANISH_WORDING.search(t):
         return "es"
@@ -188,7 +194,6 @@ VARIANTS = {
     "ultra": r"\bultra",
     "super": r"\bsuper[ -]?premium",
     "mystery": r"\b(?:mystery|misterio|sorpresa)\b",
-    "promo": r"\bpromo(?:cional)?s?\b",
     "center": r"\bpokemon cent(?:er|re)\b",
     "opened": r"\b(?:abiert[oa]s?|opened|unsealed|sin precinto)\b",
     "mini": r"\bmini[ -]?(?:latas?|tins?)\b",
@@ -219,7 +224,10 @@ SET_UNIQUE_TYPES = {"etb", "booster_box", "bundle", "pack"}
 
 def pack_count(title):
     t = strip_accents(title)
-    match = re.search(r"\b(\d{1,2})x?[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?|(?:mini[ -]?)?(?:tins?|latas?))\b", t)
+    match = re.search(r"\b(?:sobre|booster pack)s?\s+x(\d{1,2})\b", t)
+    if match:
+        return int(match[1])
+    match = re.search(r"\bx?(\d{1,2})x?[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?|(?:mini[ -]?)?(?:tins?|latas?))\b", t)
     return int(match[1]) if match else None
 
 

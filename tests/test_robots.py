@@ -503,3 +503,13 @@ def test_repeated_offers_and_titles():
     assert groups[0]["offers"] == [a, b]
     assert len(group_offers([a, dict(b, lang="en")])) == 2
     assert len(group_offers([a, dict(b, set="other")])) == 2
+
+
+def test_explicit_format_overrules_generic_shop_category():
+    assert product_type("Mini Tin Display (10 tins)", "booster_box") == "tin"
+    assert product_type("Tripack ME03", "pack") == "blister"
+    assert product_type("Pokémon Promo Pack", "pack") == "other"
+    assert product_type("Pokémon Juntos de Aventuras", "pack") == "pack"
+    assert product_type("Pokémon Booster", "booster_box") == "booster_box"
+    assert product_type("Sobre x10") == "bundle"
+    assert len(group_offers([listing("Sobre x10", "a"), listing("Sobre x5", "b")])) == 2
