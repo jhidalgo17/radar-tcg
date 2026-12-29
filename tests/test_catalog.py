@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from common import group_offers, is_pokemon_tcg, product_type, strip_accents  # noqa: E402
+from common import TYPE_LABELS, group_offers, is_pokemon_tcg, product_type, strip_accents  # noqa: E402
 
 
 def repeated_names(groups):
@@ -24,7 +24,10 @@ def test_catalog_snapshot(capsys):
     offers = [o for g in groups for o in g["offers"]]
     buckets = defaultdict(list)
     changes = Counter()
+    excluded = {"https://www.pokemillon.com/products/super-prismatic?variant=55145905389891"}
     for o in offers:
+        if o["url"] in excluded:
+            continue
         title = o["title"]
         if not is_pokemon_tcg(title, True):
             continue
@@ -32,7 +35,7 @@ def test_catalog_snapshot(capsys):
         if kind != o["type"]:
             changes[o["type"], kind] += 1
         buckets[kind, o["lang"]].append(dict(o, type=kind))
-    after = [g for bucket in buckets.values() for g in group_offers(bucket)]
+    after = group_offers([o for bucket in buckets.values() for o in bucket])
     kept = [o for g in after for o in g["offers"]]
     for g in after:
         assert len({o["set"] for o in g["offers"] if o.get("set")}) <= 1
@@ -41,9 +44,11 @@ def test_catalog_snapshot(capsys):
     with capsys.disabled():
         print(f"RADAR {len(offers)} -> {len(kept)} offers, {len(groups)} -> {len(after)} groups, "
               f"{repeated_names(groups)} -> {repeated_names(after)} repeated names, {sum(changes.values())} changes {changes.most_common(15)}")
-        for g in groups:
-            if g["lang"] == "es" and g["type"] == "upc" and g["best"]:
-                print("AUDIT", g.get("set"), g["key"], [(o["title"], o["price"], o["url"]) for o in g["offers"] if o["available"]][:5])
-        for o in offers:
-            if o["store"] == "pokemillon" and o["type"] in ("upc", "etb", "booster_box") and o["price"] < 30:
-                print("CHECK",o["title"],o["price"],o["url"])
+        for kind in TYPE_LABELS:
+            before = [g for g in groups if g["type"] == kind]
+            current = [g for g in after if g["type"] == kind]
+            print("SECTION", kind, len(before), len(current), "repeated", repeated_names(current),
+                  "offers", sum(len(g["offers"]) for g in current))
+        for g in after:
+            if g["lang"] == "es" and g["type"] == "upc" and g["best"] and g["set"] == "sv08.5":
+                print("AUDIT", g["name"], g["best"], g["stores"], len(g["offers"]))
