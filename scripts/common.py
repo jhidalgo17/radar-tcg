@@ -23,6 +23,11 @@ EXCLUDE = re.compile(
     r"protector|acrilic|metacrilato|acrylic|cartas deportivas|sport cards|"
     r"fundas?\b|sleeves|toploader|binder|carpeta|album|archivador|deck ?box|tapete|playmat|dados?\b",
 )
+# A magazine may include a real booster. Empty packaging can also name a full set.
+NON_SEALED = re.compile(
+    r"\b(?:revistas?|magazines?|fasciculos?|zeitschrift(?:en)?|riviste|rivista|"
+    r"empty|vaci[oa]s?)\b|\bsobres? de cromos\b"
+)
 TCG_HINT = re.compile(
     r"tcg|jcc|cartas|card|sobre|booster|caja de entrenador|elite trainer|etb|blister|"
     r"lata|tin\b|coleccion|collection|mazo|deck|display|bundle|premium|build ?& ?battle|"
@@ -73,13 +78,15 @@ def is_pokemon_tcg(title, pokemon_only=False):
     t = strip_accents(title)
     if not pokemon_only and "pokemon" not in t:
         return False
-    if EXCLUDE.search(t) or OTHER_GAMES.search(t) or SINGLES.search(t):
+    if NON_SEALED.search(t) or EXCLUDE.search(t) or OTHER_GAMES.search(t) or SINGLES.search(t):
         return False
     return bool(TCG_HINT.search(t))
 
 
 def product_type(title):
     t = strip_accents(title)
+    if NON_SEALED.search(t):
+        return "other"
     for key, pattern in TYPES:
         if re.search(pattern, t):
             return key

@@ -422,3 +422,34 @@ def test_channel_is_not_noisy():
     groups["k"]["best"] = 45.0
     assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=6))
     assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=90))
+
+
+def test_publications_and_empty_packaging_are_not_sealed_products():
+    for title in (
+        "Revista Pokémon número 11 - Sobre Tempestad Plateada",
+        "Pokémon Magazine Megapack No. 12 + Booster Pack",
+        "Pokémon JCC fascículo con sobre",
+        "Pokémon Sobre de cromos",
+        "Pokémon 151 ETB (empty)",
+        "Pokémon Caja de Entrenador Élite vacía",
+    ):
+        assert not is_pokemon_tcg(title)
+        assert not is_pokemon_tcg(title, pokemon_only=True)
+        assert product_type(title) == "other"
+    for title, expected in (
+        ("Pokémon Sobre Tempestad Plateada", "pack"),
+        ("Pokémon Blíster 3 sobres Tempestad Plateada", "blister"),
+        ("Pokémon Tech Sticker Collection", "collection"),
+        ("Pokémon 151 ETB", "etb"),
+    ):
+        assert is_pokemon_tcg(title)
+        assert product_type(title) == expected
+
+
+def test_failed_store_does_not_restore_magazine_as_a_pack():
+    from precios import keep_failed
+    pack = dict(store="s", title="Sobre Tempestad Plateada", price=6, url="pack", type="pack", available=True)
+    magazine = dict(pack, title="Revista Pokémon número 11 - Sobre Tempestad Plateada", url="mag", price=4)
+    kept = keep_failed({"s": {"ok": False}}, {"mag": magazine, "pack": pack}, {}, "2026-12-29T10:00:00+00:00")
+    assert [offer["url"] for offer in kept] == ["pack"]
+    assert group_offers(kept)[0]["offers"] == kept

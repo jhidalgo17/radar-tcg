@@ -386,7 +386,8 @@ def keep_failed(status, prev_offers, prev_status, now):
     """A store that fails keeps its previous offers (marked `viejo`) for up to KEEP_HOURS."""
     kept = []
     for sid, st in status.items():
-        mine = [o for o in prev_offers.values() if o["store"] == sid]
+        mine = [o for o in prev_offers.values() if o["store"] == sid
+                and is_pokemon_tcg(o["title"], pokemon_only=True)]
         if st["ok"] or not mine:
             continue
         since = prev_status.get(sid, {}).get("caida") or now
