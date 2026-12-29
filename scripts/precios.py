@@ -16,7 +16,7 @@ import html
 
 from common import (CONFIG, DATA, SetIndex, group_offers, guess_language, is_pokemon_tcg, language, load_json, parse_jsonld,
                     parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief,
-                    stable_keys)
+                    stable_keys, woo_formats)
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -83,10 +83,19 @@ def try_woocommerce(store):
             check_partial(r, found)
             if r.status_code != 200 or "json" not in r.headers.get("content-type", ""):
                 return None if not found and page == 1 else found
-            items = parse_woocommerce(r.json())
-            if not items:
+            products = r.json()
+            if not products:
                 break
-            found += items
+            ids = [vid for p in products for vid in woo_formats(p)]
+            children = {}
+            for offset in range(0, len(ids), 100):
+                response = get(f"{store['url'].rstrip('/')}/wp-json/wc/store/v1/products",
+                               params={"type": "variation", "per_page": 100,
+                                       "include": ",".join(map(str, ids[offset:offset+100]))})
+                check_partial(response, products)
+                if response.status_code == 200 and "json" in response.headers.get("content-type", ""):
+                    children.update({v["id"]: v for v in response.json() if v.get("id") in ids})
+            found += parse_woocommerce(products, children)
             page += 1
     return found
 

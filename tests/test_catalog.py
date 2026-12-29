@@ -82,3 +82,9 @@ def test_catalog_snapshot(capsys):
         for kind in TYPE_LABELS:
             shared = [sorted(v) for (category, _, _), v in images.items() if category == kind and 1 < len(v) <= 5]
             print("SHARED", kind, len(shared), shared[:3])
+        for stage, data in [("PUBLISHED", groups), ("SIMULATED", after)]:
+            for g in data:
+                if g["lang"] != "es" or not g["best"] or g["set"] not in ("me04", "me02", "30th"):
+                    continue
+                if g["type"] in ("blister", "booster_box", "bundle") or "2026" in g["name"]:
+                    print(stage, g["set"], g["type"], g["name"], g["best"], g["stores"])

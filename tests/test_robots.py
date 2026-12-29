@@ -770,3 +770,81 @@ def test_membership_banner_does_not_create_a_second_product_or_change_price():
     group, = group_offers(offers)
     assert group["stores"] == 1 and group["name"] == title and group["best"] == 19.99
     assert len(group["offers"]) == 2
+
+
+def test_factory_cards_five_formats_are_not_one_box():
+    values = [("Caja sobres", 184), ("Bundle 6 sobres", 39), ("ETB caja Entrenador Pokemon", 60),
+              ("Blister Caos Creciente 3 sobres", 16), ("Sobre Caos Creciente español", 6)]
+    p = {"title": "POKEMON - Caos Creciente - Español", "handle": "x", "options": ["Producto"],
+         "variants": [{"id": i, "price": price, "option1": label, "available": i != 0}
+                      for i, (label, price) in enumerate(values)]}
+    items = parse_shopify({"products": [p]}, "https://factorycardstcg.com")
+    assert len(items) == 5
+    assert {product_type(o["title"]): o["price"] for o in items} == {
+        "booster_box": 184, "etb": 60, "pack": 6, "bundle": 39, "blister": 16}
+    assert not items[0]["available"] and items[2]["url"].endswith("?variant=2")
+    assert "3 sobres" in items[3]["title"]
+
+
+def test_supercollectors_woocommerce_parent_minimum_never_prices_the_box():
+    parent = {"name": "Pokémon Caos Creciente – Booster Box (Español)", "id": 100,
+              "permalink": "https://example.org/product", "prices": {"price": "690"},
+              "variations": [{"id": i, "attributes": [{"value": label}]} for i, label in [(1, "Pack"), (2, "Box")]]}
+    assert parse_woocommerce([parent]) == []
+    children = {i: {"id": i, "parent": 100, "prices": {"price": price}, "is_in_stock": i == 1,
+                    "permalink": f"https://example.org/product?attribute={i}"} for i, price in [(1, "690"), (2, "18990")]}
+    pack, box = parse_woocommerce([parent], children)
+    assert product_type(pack["title"]) == "pack" and pack["price"] == 6.9 and pack["available"]
+    assert product_type(box["title"]) == "booster_box" and box["price"] == 189.9 and not box["available"]
+
+
+def test_blister_quantity_promo_and_set_are_independent():
+    names = ["Blister 3 Sobre", "Blister 3 sobres Carto Promo Chamaleon", "3-Pack Blister Charmeleon",
+             "1 Blister – 3 Sobres + Pegatina", "BLISTER SOBRE", "Blíster individual", "Blister 1 sobre"]
+    offers = [listing(t + " Caos Creciente", str(i), set="me04", price=16 if i < 4 else 6)
+              for i, t in enumerate(names)]
+    groups = group_offers(offers)
+    assert sorted(g["stores"] for g in groups) == [3, 4]
+    assert "Charmeleon" in groups[0]["name"]
+    assert len(group_offers([listing("Fuegos Fantasmales Blister 3 sobres " + t, t, set="me02")
+                             for t in ("Sneasel", "Weavile", "")])) == 3
+    assert len(group_offers([listing("Blister 3 sobres " + t, t, set="sv3")
+                             for t in ("Eevee", "Pikachu", "Pikachu dañado", "Premium Pikachu")])) == 4
+
+
+def test_anniversary_stickers_eevee_and_loose_packs():
+    names = ["Blister 2 sobres", "Blister con moneda Eevee", "Tech Sticker 3 sobres",
+             "Colección con pegatinas Exeggutor de Alola y Lucario", "Tech Sticker Lucario",
+             "Tech Sticker Exeggutor", "Tech Sticker Exeggutor + Lucario"]
+    groups = group_offers([listing(t + " 30 Aniversario", t, set="30th") for t in names])
+    assert sorted(g["stores"] for g in groups) == [1, 1, 1, 2, 2]
+    assert product_type("3 sobres Pokémon 30 aniversario español") == "bundle"
+    title = "Blister cartas Special Collection Fuegos Fantasmales Pokemon español - Día de Pokémon 2026"
+    assert product_type(title) == "collection"
+    from common import SetIndex
+    assert SetIndex([{"id": "30th"}, {"id": "me02", "es": "Fuegos Fantasmales"}]).match(title)["id"] == "30th"
+
+
+def test_loose_packs_never_join_a_booster_bundle_and_half_boxes_keep_their_size():
+    for titles in [("3 sobres Pokémon 30 aniversario español", "30 Aniversario Booster Bundle"),
+                   ("Booster Box 18 sobres", "Booster Box")]:
+        offers = [listing(t, str(i), set="me04") for i, t in enumerate(titles)]
+        assert len(group_offers(offers)) == 2
+    for model in ("Weavile", "Sneasel"):
+        offers = [listing("Blisters Fuegos Fantasmales " + suffix + model, suffix, set="me02")
+                  for suffix in ("3 sobres ", "")]
+        assert len(group_offers(offers)) == 1
+    assert parse_woocommerce([{"name": "Booster Box", "prices": {"price": "690", "price_range": {
+        "min_amount": "690", "max_amount": "18990"}}}]) == []
+
+
+def test_selector_sizes_and_unambiguous_description():
+    box = {"title": "Booster Box Caos Creciente", "handle": "box",
+           "variants": [{"id": n, "price": n*5, "option1": f"Caja de {n} sobres"} for n in (18, 36)]}
+    blister = {"title": "Blíster Caos Creciente ES", "body_html": "<p>3 sobres de mejora</p>",
+               "handle": "blister", "variants": [{"price": 16}]}
+    items = parse_shopify({"products": [box, blister]}, "https://shop.example")
+    assert len(items) == 3 and "18 sobres" in items[0]["title"] and "36 sobres" in items[1]["title"]
+    assert "3 sobres" in items[2]["title"] and language(items[2]["title"]) == "es"
+    blister["body_html"] += "<p>1 sobre</p>"
+    assert parse_shopify({"products": [blister]}, "https://shop.example")[0]["title"] == blister["title"]
