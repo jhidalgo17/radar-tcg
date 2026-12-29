@@ -3,6 +3,7 @@ import html
 import json
 import re
 import unicodedata
+from itertools import chain
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,19 +32,20 @@ NON_SEALED = re.compile(
 TCG_HINT = re.compile(
     r"tcg|jcc|cartas|card|sobre|booster|caja de entrenador|elite trainer|etb|blister|"
     r"lata|tins?\b|coleccion|collection|mazo|deck|display|bundle|premium|build ?& ?battle|"
-    r"caja de refuerzo|pack|baraja",
+    r"caja de refuerzo|pack|baraja|\b(?:spc|upc)\b",
 )
 
 TYPES = [
     ("etb", r"(caja )?(de )?entrenador (de )?elite|elite trainer box|\betb\b"),
     # Explicit outer packaging takes priority over counts and generic "display".
-    ("upc", r"ultra[ -]?premium|\bupc\b|super[ -]?premium"),
+    ("upc", r"ultra[ -]?premium|\b(?:upc|spc)\b|super[ -]?premium"),
     ("tin", r"\b(?:mini[ -]?)?(?:latas?|tins?)\b"),
     ("deck", r"\b(?:mazos?|decks?|barajas?)\b|build ?& ?battle|caja de combate"),
     ("blister", r"blister|checklane|\btri[ -]?pack\b"),
     ("bundle", r"\bbooster[ -]?bundles?\b"),
     ("booster_box", r"\bbooster[ -]?box(?:es)?\b|caja de (?:36|30|24|20|18) sobres|caja de sobres|caja de refuerzo"),
     ("collection", r"\b(?:coleccion|collection|collector chest|estuche)\b"),
+    ("collection", r"\bcard display\b"),
     ("booster_box", r"\b(?:36|30|24|20|18) sobres\b|\bdisplay\b"),
     ("bundle", r"\b6 sobres\b|lote de sobres"),
     ("blister", r"\b3[ -]?packs?\b|\b3 sobres\b"),
@@ -74,6 +76,7 @@ LANGS = [
 
 
 OTHER_GAMES = re.compile(
+    r"\b(?:bushiroad|wei[ßs]s? schwarz|panini|fifa|adrenalyn|sanrio|blind box|topps|football|nba|nfl|match attax)\b|"
     r"yu-?gi-?oh|one piece|magic|mtg\b|lorcana|dragon ball|digimon|union arena|flesh (and|&) blood|"
     r"star wars unlimited|riftbound|weiss|vanguard|naruto|gundam|altered|sorcery|metazoo|grand archive|"
     r"final fantasy|\bopus\b|battle spirits|shadowverse|hololive|duel masters|universus|yu yu hakusho|\bop\d{2}-\d{3}\b"
@@ -86,7 +89,7 @@ def is_pokemon_tcg(title, pokemon_only=False):
     t = strip_accents(title)
     if not pokemon_only and "pokemon" not in t:
         return False
-    if NON_SEALED.search(t) or EXCLUDE.search(t) or OTHER_GAMES.search(t) or SINGLES.search(t):
+    if partial_product(t) or NON_SEALED.search(t) or EXCLUDE.search(t) or OTHER_GAMES.search(t) or SINGLES.search(t):
         return False
     return bool(TCG_HINT.search(t))
 
@@ -155,9 +158,6 @@ def language(title, default="?"):
     t = strip_accents(title)
     for key, pattern in LANGS:
         if re.search(pattern, t):
-            # A generic "booster" in the name can refer to an entire box.
-            if key == "pack" and fallback not in {"other", "pack"}:
-                return fallback
             return key
     if SPANISH_WORDING.search(t):
         return "es"
@@ -191,14 +191,17 @@ def pokemon_in(title):
 VARIANTS = {
     "danado": r"\bdanad[oa]s?\b|\bdamaged\b|\bgolpe|\btara\b|\bdesprecintad",
     "mega": r"\bmega\b(?![ -]?evolu)",
-    "ultra": r"\bultra",
-    "super": r"\bsuper[ -]?premium",
+    "ultra": r"\bultra|\bupc\b",
+    "super": r"\bsuper[ -]?premium|\bspc\b",
     "mystery": r"\b(?:mystery|misterio|sorpresa)\b",
-    "case": r"\b(?:sealed case|case of|master case|caja master|case sellad[oa])\b",
+    "multipack": r"\b(?:pack|lote|set)\s+(?:de |of )?(?:[2-9]|\d{2})\s+(?:super|ultra|cajas|etb|latas|mini|colecciones|blisters|mazos)\b",
+    "case": r"\b(?:case|caja master|carton sellado|(?:[2-9]|\d{2}) (?:cajas|boxes|etbs|bundles))\b",
     "center": r"\bpokemon cent(?:er|re)\b",
     "opened": r"\b(?:abiert[oa]s?|opened|unsealed|sin precinto)\b",
     "mini": r"\bmini[ -]?(?:latas?|tins?)\b",
     "display": r"\bdisplay\b.*\b(?:bundles?|tins?|latas?|blisters?)\b|\b(?:bundles?|tins?|latas?|blisters?)\b.*\bdisplay\b",
+    "day": r"\b(?:dia|day)\b",
+    "night": r"\b(?:noche|night)\b",
     "kids": r"\bkids\b|\bnino",
 }
 
@@ -225,11 +228,46 @@ SET_UNIQUE_TYPES = {"etb", "booster_box", "bundle", "pack"}
 
 def pack_count(title):
     t = strip_accents(title)
+    match = re.search(r"\b(?:pack|lote|set)\s+(?:de |of )?(\d{1,2})\s+(?:super|ultra|cajas|etb|latas|mini|colecciones|blisters|mazos)\b", t)
+    if match:
+        return int(match[1])
+    match = re.search(r"\b(?:case (?:of )?|lote de |pack de |x)?(\d{1,2})\s*(?:cajas|boxes|etbs|bundles|blisters|unidades|uds)\b", t)
+    if match:
+        return int(match[1])
     match = re.search(r"\b(?:sobre|booster pack)s?\s+x(\d{1,2})\b", t)
     if match:
         return int(match[1])
     match = re.search(r"\bx?(\d{1,2})x?[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?|(?:mini[ -]?)?(?:tins?|latas?))\b", t)
     return int(match[1]) if match else None
+
+
+def set_aliases():
+    aliases = {}
+    for entry in load_json(DATA / "sets.json", {}).get("sets", []):
+        names = {plain(entry[k]) for k in ("es", "en") if entry.get(k)}
+        aliases[entry["id"]] = sorted((n for n in names if len(n.strip()) >= 4
+                                       and n.strip() not in GENERIC_SET_NAMES), key=len, reverse=True)
+    return aliases
+
+
+def section_identity(offer, aliases=None):
+    """Compare equivalent title spellings independently of a store's category tags."""
+    title = plain(offer["title"])
+    kind, sid = offer["type"], offer.get("set")
+    if kind == "upc" and sid == "sv08.5" and re.search(r"\b(?:super ?premium|spc)\b", title):
+        # This set has one Super Premium Collection, sometimes marketed with Eevee's name.
+        if pokemon_in(title) <= {"eevee"}:
+            return ("spc", sid)
+    for alias in (aliases or {}).get(sid, ()):
+        title = title.replace(alias, " ")
+    words = title.split()
+    # Do not discard numbers, X/Y, or day/night, which distinguish actual SKUs.
+    ignored = (STOP - {"1", "2", "3", "30", "dia", "noche"}) | {
+        "superpremium", "ultrapremium", "upc", "spc", "espanola", "espana",
+        "castellana", "idiomas", "juegos", "sobres", "packs", "boosters",
+    }
+    signature = tuple(sorted(set(words) - ignored))
+    return (kind, sid, signature) if signature else None
 
 
 def group_offers(offers, threshold=None, overrides=None):
@@ -243,21 +281,32 @@ def group_offers(offers, threshold=None, overrides=None):
     overrides = overrides or {}
     groups = []
     # A store may be present in both a direct feed and an affiliate feed.
+    aliases = set_aliases()
     unique = {}
     for o in offers:
+        # Historical snapshots contain only the parent title, not the accessory option.
+        if o["url"].split("#")[0] == "https://www.pokemillon.com/products/super-prismatic?variant=55145905389891":
+            continue
         if (o.get("price") or 0) <= 0:
             continue
         old = unique.get(o["url"])
         if old is None or (old.get("viejo") and not o.get("viejo")):
             unique[o["url"]] = o
+    exact = {}
     for offer in sorted(unique.values(), key=lambda o: o["title"]):
         forced = overrides.get(offer["url"])
         tok = tokens(offer["title"], offer.get("hint", ""))
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
+        identity = section_identity(offer, aliases)
+        if identity and identity[0] == "spc":
+            poke = frozenset({"eevee"})
         name = " ".join(strip_accents(offer["title"]).split())
         best, best_score = None, 0.0
-        for g in groups:
+        name_key = (offer["type"], offer["lang"], offer.get("set"), name)
+        previous_match = exact.get(name_key)
+        candidates = ([previous_match] if previous_match and not forced else [])
+        for g in chain(candidates, groups):
             if forced:
                 if g["key"] == forced:
                     best = g
@@ -275,6 +324,14 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue  # Koraidon and Miraidon, even if a generic ETB was listed first
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
+            if identity and identity in g["identities"] and g["set"] == offer.get("set"):
+                reference = next((o["price"] for o in g["offers"] if o["available"]), g["offers"][0]["price"])
+                # A sold-out historical quote cannot lower the current best price.
+                historical_spc = identity[0] == "spc" and (
+                    not offer["available"] or not any(o["available"] for o in g["offers"]))
+                if historical_spc or reference / 2.2 <= offer["price"] <= reference * 2.2:
+                    best, best_score = g, 1.0
+                    break
             # Identical titles can have widely different prices, especially when sold out.
             if name in g["names"] and g["set"] == offer.get("set"):
                 best, best_score = g, 1.0
@@ -298,7 +355,10 @@ def group_offers(offers, threshold=None, overrides=None):
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
             best["offers"].append(offer)
+            if not forced:
+                exact[name_key] = best
             best["names"].add(name)
+            best["identities"].add(identity)
             best["set"] = best["set"] or offer.get("set")
             best["count"] = best["count"] or count
             if offer["type"] == "etb" and not best["poke"]:
@@ -308,11 +368,19 @@ def group_offers(offers, threshold=None, overrides=None):
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
                        "offers": [offer], "forced": bool(forced), "set": offer.get("set"),
-                       "poke": poke, "var": var, "count": count, "names": {name}})
+                       "poke": poke, "var": var, "count": count, "names": {name}, "identities": {identity}})
+        if not forced:
+            exact[name_key] = groups[-1]
     out = []
     for g in groups:
         offs = sorted(g["offers"], key=lambda o: (not o["available"], bool(o.get("viejo")), o["price"]))
         name = min((o["title"] for o in offs), key=len)
+        if ("spc", "sv08.5") in g["identities"] and g["lang"] == "es":
+            if not g["var"] - {"super"}:
+                name = "Evoluciones Prismáticas · Colección Superprémium (1 caja)"
+            elif (g["var"] <= {"super", "multipack", "case"} and g["count"]
+                  and ("multipack" in g["var"] or re.search(r"\d+ (?:cajas|boxes)\b", plain(name)))):
+                name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
         in_stock = [o for o in offs if o["available"]]
         set_id = next((o.get("set") for o in offs if o.get("set")), None)
         out.append({
@@ -404,34 +472,80 @@ def variant_language(variant, option_names):
     return None
 
 
+# Some shops list accessories under the language selector of the sealed product.
+PART_ONLY = re.compile(
+    r"\b(?:solo|solamente|only|uniquement)\s+(?:el |la |las |los |the )?"
+    r"(?:tapetes?|play ?mats?|fundas?|sleeves?|promo|cartas?|caja|box|accesorios?|contenido|dados?|moneda)\b"
+    r"|\b(?:play ?mats?|sleeves?|promo|cards?|box|accessories|dice|coin)\s+only\b"
+    r"|\b(?:sin sobres|sin cartas|no packs|without (?:booster )?packs|empty box|caja vacia|"
+    r"reserva parcial|pago parcial|deposit only|solo reserva)\b"
+)
+
+
+def partial_product(text):
+    return bool(PART_ONLY.search(plain(text)))
+
+
+BOX_OR_PACK = re.compile(
+    r"\b(?:caja(?: de)?(?: \d+)? sobres?|booster box|display|booster packs?|sobre suelto|sobre)\b", re.I
+)
+
+
+def shopify_format(variant):
+    """Only treat explicit packaging options as format selectors."""
+    value = plain(" ".join(variant.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+    if re.search(r"\b(?:caja|display|booster box|box)\b", value):
+        return "booster_box"
+    if re.search(r"\b(?:sobre|booster pack|single pack)\b", value) and not re.search(r"\b(?:[2-9]|\d{2})\s*(?:x|sobre|booster)", value):
+        return "pack"
+    return None
+
+
 def parse_shopify(payload, base_url):
-    """Parse a Shopify /products.json page. Language variants become separate offers."""
+    """Compare prices within the same language and packaging only."""
     out = []
     for p in payload.get("products", []):
         variants = p.get("variants") or []
         if not variants:
             continue
         names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
-        by_lang = {}
+        by_variant = {}
+        formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
+        split = {"pack", "booster_box"} <= formats
+        has_partial = False
         for v in variants:
+            if any(partial_product(v.get(field)) for field in ("title", "option1", "option2", "option3")):
+                has_partial = True
+                continue
             price = parse_price(v.get("price"))
             if price is None:
                 continue
-            by_lang.setdefault(variant_language(v, names), []).append((price, v))
+            kind = shopify_format(v) if split else None
+            lang = variant_language(v, names)
+            if split and not lang:
+                options = plain(" ".join(v.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+                lang = next((label for word, label in LANG_WORDS.items() if f" {word} " in options), None)
+            by_variant.setdefault((lang, kind), []).append((price, v))
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
         tags = p.get("tags") or []
         tags = tags if isinstance(tags, list) else str(tags).split(",")
         sets = [t.split(":", 1)[1].strip() for t in tags if str(t).lower().startswith("set:")]
         hint = " ".join([p.get("product_type") or ""] + [f"set{s}" for s in sets])
-        for lang, items in by_lang.items():
+        for (lang, kind), items in by_variant.items():
             avail = [x for x in items if x[1].get("available")]
             price, v = min(avail or items, key=lambda x: x[0])
-            title = p.get("title", "") + (f" ({lang})" if lang else "")
+            title = p.get("title", "")
+            if kind:
+                base = BOX_OR_PACK.sub(" ", title).strip(" -|/")
+                title = ("Sobre " if kind == "pack" else "Booster Box ") + base
+                if kind == "booster_box" and product_type(p.get("title")) == kind:
+                    title = p["title"]
+            title += f" ({lang})" if lang else ""
             url = f"{base_url.rstrip('/')}/products/{p.get('handle')}"
-            if lang and len(by_lang) > 1:
+            if (len(by_variant) > 1 or has_partial) and v.get("id") is not None:
                 url += f"?variant={v.get('id')}"
             out.append({"title": title, "price": price, "available": bool(avail), "url": url,
-                        "image": img, "hint": hint})
+                        "image": img, "hint": " ".join(f"set{s}" for s in sets) if kind else hint})
     return out
 
 

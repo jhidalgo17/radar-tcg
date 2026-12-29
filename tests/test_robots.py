@@ -529,3 +529,93 @@ def test_status_counts_only_published_offers():
     groups = group_offers([listing("Sobre", "a"), listing("Sobre", "a"), listing("Sobre", "b", price=0),
                            listing("Sobre", "c", available=False)])
     assert catalog_status(groups, "now") == {"ofertas": 2, "productos": 1, "actualizado": "now"}
+
+
+def test_shopify_ignores_accessories_before_choosing_cheapest_language():
+    product = {"title": "Super Premium Collection Evoluciones Prismáticas | Prismatic Evolutions",
+               "options": [{"name": "Idioma"}], "handle": "super-prismatic",
+               "variants": [{"id": 1, "option1": "Español", "price": "189.90", "available": True},
+                            {"id": 2, "option1": "Inglés", "price": "399.90", "available": False},
+                            {"id": 3, "option1": "Español - Solo Tapete", "price": "19.90", "available": True}]}
+    def read():
+        return parse_shopify({"products": [product]}, "https://www.pokemillon.com")
+    es, en = read()
+    assert es["url"].endswith("variant=1") and es["price"] == 189.9 and es["available"]
+    assert not en["available"]
+    product["variants"][0]["available"] = False
+    assert not read()[0]["available"]
+    product["variants"] = product["variants"][2:]
+    assert read() == []
+    product["variants"][0].update(option1="English", option2="Playmat only")
+    assert read() == []
+
+
+def test_prismatic_premium_merges_by_product_not_language_of_marketing():
+    titles = ["Super Premium Collection Evoluciones Prismáticas | Prismatic Evolutions (Español)",
+              "Pokémon Evoluciones Prismáticas · Colección Superprémium (español) (Español)",
+              "Super Premium Collection Evoluciones Prismáticas",
+              "Super Premium Collection Prismatic Evolutions y Evoluciones Prismáticas (Español)",
+              "SUPER PREMIUM COLLECTION EVOLUCIONES PRISMÁTICAS SPC POKEMON (ESPAÑOL)",
+              "Eevee SPC Prismatic Evolutions"]
+    offers = [listing(t, str(i), set="sv08.5", price=179.95 + i * 8) for i, t in enumerate(titles)]
+    offers += [dict(offers[0], url="case", title="Case 4 Cajas " + titles[0]),
+               dict(offers[0], url="damaged", title=titles[0] + " dañada"),
+               dict(offers[0], url="english", lang="en"),
+               dict(offers[0], url="https://www.pokemillon.com/products/super-prismatic?variant=55145905389891", price=19.9)]
+    groups = group_offers(offers)
+    assert sorted(len(g["offers"]) for g in groups) == [1, 1, 1, 6]
+    assert groups[0]["best"] == 179.95
+
+
+def test_non_pokemon_in_mixed_shop_and_collection_displays():
+    for title in ["Bushiroad Booster Box 20 Sobres", "Panini 24 Sobres Adrenalyn FIFA 365",
+                  "Weiß Schwarz Booster Box", "Eevee Display Blind Box"]:
+        assert not is_pokemon_tcg(title, pokemon_only=True)
+    assert product_type("Premium Giratina Card Display (2 Sobres)") == "collection"
+
+
+def test_shopify_pack_price_does_not_replace_booster_box():
+    p = {"title": "Caja 30 Sobres Dynamax Clash - Flame (CS1bC)", "product_type": "Booster Box",
+         "handle": "flame", "options": [{"name": "Formato"}],
+         "variants": [{"id": 11, "option1": "Sobre Chino", "price": "3.90", "available": True},
+                      {"id": 12, "option1": "Caja 30 Sobres Chino", "price": "99.90", "available": False}]}
+    pack, box = parse_shopify({"products": [p]}, "https://example.org")
+    assert product_type(pack["title"], product_type(pack["hint"])) == "pack"
+    assert product_type(box["title"]) == "booster_box"
+    assert pack["available"] and not box["available"] and box["price"] == 99.90
+    assert pack["url"].endswith("variant=11") and box["url"].endswith("variant=12")
+    assert language(pack["title"]) == language(box["title"]) == "zh"
+
+
+def test_premium_single_is_not_a_two_or_four_box_lot():
+    base = "Super Premium Evoluciones Prismáticas"
+    offers = [listing(prefix + base, str(i), set="sv08.5", price=price) for i, (prefix, price) in
+              enumerate([("", 190), ("Pack 2 ", 355), ("Case 4 Cajas ", 760)])]
+    groups = group_offers(offers)
+    assert len(groups) == 3
+    assert {g["name"] for g in groups} == {
+        "Evoluciones Prismáticas · Colección Superprémium (1 caja)",
+        "Lote de 2 cajas · Evoluciones Prismáticas Superprémium",
+        "Lote de 4 cajas · Evoluciones Prismáticas Superprémium",
+    }
+
+
+def test_bilingual_titles_across_sections(monkeypatch):
+    import common
+    monkeypatch.setattr(common, "set_aliases", lambda: {"sv08.5": [" evoluciones prismaticas ", " prismatic evolutions "]})
+    for kind, label in [("blister", "Blíster"), ("tin", "Mini Lata"), ("deck", "Mazo"),
+                        ("collection", "Colección"), ("other", "Estuche")]:
+        a = listing(label + " Eevee Evoluciones Prismáticas Español", "a", type=kind, set="sv08.5")
+        b = listing("Prismatic Evolutions " + label + " Eevee ES", "b", type=kind, set="sv08.5")
+        c = dict(b, lang="en", url="c")
+        assert len(group_offers([a, b, c], threshold=0.95)) == 2, kind
+
+
+def test_sold_out_premium_stays_inside_the_live_listing():
+    old = listing("Pokémon TCG: Prismatic Evolutions Super-Premium Collection (Español)", "old",
+                  price=66, available=False, set="sv08.5")
+    for title in ("Colección Superprémium Evoluciones Prismáticas", "Super Premium Prismatic Evolutions"):
+        live = listing(title, "now", price=179.95, set="sv08.5")
+        groups = group_offers([old, live])
+        assert len(groups) == 1 and groups[0]["best"] == 179.95
+        assert groups[0]["offers"] == [live, old]
