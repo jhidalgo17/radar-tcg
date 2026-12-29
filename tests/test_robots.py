@@ -745,3 +745,18 @@ def test_shopify_model_stock_is_not_shared_between_options():
         groups = group_offers([dict(o, set="30th", lang="es", store="s", type=product_type(parent)) for o in items])
         assert [g["best"] for g in groups] == [31, None], parent
         assert models[0] not in groups[0]["offers"][0]["title"]
+
+
+def test_real_options_resolve_and_without_changing_parent_packs_or_language():
+    p = {"title": "30th Battle Deck Espeon y Umbreon ES", "handle": "deck",
+         "variants": [{"id": i, "price": price, "option1": model, "option2": size, "available": True}
+                      for i, (model, size, price) in enumerate([
+                          ("Espeon", "Unidad", 39), ("Umbreon", "Unidad", 45),
+                          ("Espeon", "x2", 75), ("Espeon", "x3", 110)])]}
+    items = parse_shopify({"products": [p]}, "https://shop.example")
+    assert len(items) == 4 and all(language(o["title"]) == "es" for o in items)
+    assert "Umbreon" not in items[0]["title"] and "Espeon" not in items[1]["title"]
+    groups = group_offers([dict(o, set="30th", lang="es", store="s", type="deck") for o in items])
+    assert sorted(g["best"] for g in groups) == [39, 45, 75, 110]
+    p["variants"] = [{"price": 80, "option1": "Espeon y Umbreon", "available": True}]
+    assert "Espeon y Umbreon" in parse_shopify({"products": [p]}, "https://shop.example")[0]["title"]

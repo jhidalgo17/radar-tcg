@@ -68,3 +68,17 @@ def test_catalog_snapshot(capsys):
         for g in after:
             if g.get("set") == "30th" and g["type"] in ("upc", "deck") and g["lang"] == "es":
                 print("MODEL30", g["name"], g["best"], g["stores"])
+        # Duplicates with different titles can evade repeated_names. Flag shared
+        # product images for review without using photos alone to merge offers.
+        images = defaultdict(set)
+        for g in groups:
+            if g["lang"] != "es" or not g["best"]:
+                continue
+            for o in g["offers"]:
+                if o.get("available") and o.get("image") and not o.get("viejo"):
+                    images[g["type"], g.get("set"), o["image"].split("?")[0]].add(g["name"])
+                if "cartadia.com/products/coleccion-ultra-premium-celebracion-30-aniversario" in o["url"]:
+                    print("CARTADIA", g["name"], o["url"], o["available"], o["price"])
+        for kind in TYPE_LABELS:
+            shared = [sorted(v) for (category, _, _), v in images.items() if category == kind and 1 < len(v) <= 5]
+            print("SHARED", kind, len(shared), shared[:3])

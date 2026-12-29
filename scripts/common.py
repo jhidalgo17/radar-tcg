@@ -271,6 +271,17 @@ def offer_too_ambiguous(o, title):
     return o["price"] >= 45 and bool(re.search(r"\b(?:mini ?)?(?:latas|tins)\b", title))
 
 
+DESIGN_TYPES = {"upc", "deck", "collection", "etb", "tin", "blister"}
+
+
+def outer_quantity(title):
+    """An explicit lot of products is different from the booster count inside."""
+    match = re.search(r"\b(?:x ?([2-9])|([2-9])x|(?:pack|lote) de ([2-9])|"
+                      r"([2-9]) (?:mazos|decks|upcs|uds|unidades))\b(?! (?:sobres?|boosters?|packs?|cartas?|cards?))",
+                      plain(title))
+    return int(next(filter(None, match.groups()))) if match else None
+
+
 def product_family(o, poke):
     """Match recurring product lines by set, treating outer quantity separately from contents."""
     t = plain(o["title"])
@@ -312,8 +323,8 @@ def product_family(o, poke):
         else:
             aliases.update(dia="espeon", day="espeon", noche="umbreon", night="umbreon")
         models = {aliases[w] for w in t.split() if w in aliases}
-        if poke - aliases.keys() or re.search(
-                r"\b(?:lote|pack de [2-9]|duo|pair|ambos|both|doble|[2-9]x|x ?[2-9]|[2-9] (?:mazos|decks|cajas|upcs|uds|unidades)|aleatorio|random|surtido)\b", t):
+        if poke - aliases.keys() or outer_quantity(t) or re.search(
+                r"\b(?:lote|duo|pair|ambos|both|doble|[2-9] cajas|aleatorio|random|surtido)\b", t):
             return None
         if len(models) == 1:
             return (kind, next(iter(models)))
@@ -387,6 +398,11 @@ def group_offers(offers, threshold=None, overrides=None):
         tok = tokens(offer["title"], offer.get("hint", ""))
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
+        if offer["type"] in DESIGN_TYPES and not MINI_TIN.search(plain(offer["title"])):
+            size = outer_quantity(offer["title"])
+            if size:
+                count = size
+                var = var | {"multipack"}
         family = product_family(offer, poke)
         if family and family[0] in {"upc", "deck"}:
             var = var - {"day", "night", "ultra"}
@@ -655,23 +671,37 @@ def tin_option(v):
     return ""
 
 
-MODEL_CHOICE = re.compile(r"\b(\w+)(?: ex)?(?:\s*/\s*|\s+(?:o|or)\s+)(\w+)(?: ex)?\b", re.I)
+MODEL_CHOICE = re.compile(r"\b(\w+)(?: ex)?(?:\s*[/&]\s*|\s+(?:o|or|y|and)\s+)(\w+)(?: ex)?\b", re.I)
 
 
-def drop_choice(match):
-    words = {strip_accents(w) for w in match.groups()}
-    return "" if words <= POKEMON or words <= {"dia", "day", "noche", "night"} else match[0]
+def design_title(title, model, choices):
+    """Only remove both names if the shop actually offers both separately."""
+    selected = set(plain(model).split())
+
+    def drop_choice(match):
+        words = {strip_accents(w) for w in match.groups()}
+        if len(words) != 2 or not (words <= POKEMON or words <= {"dia", "day", "noche", "night"}):
+            return match[0]
+        if len(words & selected) != 1:
+            return match[0]
+        offered = {w for choice in choices if len(words & choice) == 1 for w in words & choice}
+        if offered != words:
+            return match[0]
+        return "ex" if " ex " in plain(match[0]) and "ex" not in selected else ""
+
+    return MODEL_CHOICE.sub(drop_choice, title).strip(" –-|")
 
 
 def selected_design(v):
-    """Recognize actual model options, never invent a second SKU from the parent."""
+    """Read model and outer quantity together, regardless of option order."""
     options = [v.get(f"option{i}") for i in range(1, 4)]
+    parts = []
     for option in options if any(options) else [v.get("title")]:
         if not option or plain(option) == " default title ":
             continue
-        if pokemon_in(option) or re.search(r"\b(?:dia|noche|day|night)\b", plain(option)):
-            return option
-    return ""
+        if pokemon_in(option) or outer_quantity(option) or re.search(r"\b(?:dia|noche|day|night)\b", plain(option)):
+            parts.append(option)
+    return " – ".join(parts)
 
 
 def parse_shopify(payload, base_url):
@@ -684,7 +714,7 @@ def parse_shopify(payload, base_url):
         names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
         by_variant = {}
         mini = MINI_TIN.search(plain(p.get("title")))
-        designs = product_type(p.get("title") or "") in {"upc", "deck", "collection", "tin", "blister", "etb"}
+        designs = product_type(p.get("title") or "") in DESIGN_TYPES
         formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
         split = {"pack", "booster_box"} <= formats
         has_partial = False
@@ -707,6 +737,7 @@ def parse_shopify(payload, base_url):
         tags = tags if isinstance(tags, list) else str(tags).split(",")
         sets = [t.split(":", 1)[1].strip() for t in tags if str(t).lower().startswith("set:")]
         hint = " ".join([p.get("product_type") or ""] + [f"set{s}" for s in sets])
+        choices = [set(plain(model).split()) for _, _, model in by_variant if model]
         for (lang, kind, model), items in by_variant.items():
             avail = [x for x in items if x[1].get("available")]
             price, v = min(avail or items, key=lambda x: x[0])
@@ -717,16 +748,19 @@ def parse_shopify(payload, base_url):
                 if kind == "booster_box" and product_type(p.get("title")) == kind:
                     title = p["title"]
             if model and not mini:
-                # A parent title may list all selectable designs. Remove only an
-                # explicit choice; "A + B" can be a real two-box pack.
-                title = MODEL_CHOICE.sub(drop_choice, title).strip(" –-|")
+                title = design_title(title, model, choices)
             if model and mini and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
                 # Shopify can name the parent after the whole display and sell single designs below it.
                 title = re.sub(r"\b(?:sealed )?(?:display|case|expositor)(?: precintado)?"
                                r"(?:\s*[\[(]?(?:de |of )?\d{1,2}(?:x| (?:mini )?(?:tins?|latas?))?[\])]?)?",
                                " ", title, flags=re.I).strip(" –-|")
             if model and plain(model) not in plain(title):
-                title += f" – {model}"
+                # Keep a trailing language code in the position the detector expects.
+                suffix = re.search(r"\s+(?:es|en|de|it|fr|pt)$", title, re.I)
+                if suffix:
+                    title = f"{title[:suffix.start()]} – {model}{suffix[0]}"
+                else:
+                    title += f" – {model}"
             title += f" ({lang})" if lang else ""
             url = f"{base_url.rstrip('/')}/products/{p.get('handle')}"
             if (len(by_variant) > 1 or has_partial or model) and v.get("id") is not None:
