@@ -127,7 +127,8 @@ def test_collector_spanish_default(site, browser):
     page.wait_for_selector(".tile")
     assert names(page) == ["Pokémon Megaevolución Dominio Delta Caja de Entrenador Élite (Español)"]
     tile = page.locator(".tile").first
-    assert "Repuesto" in tile.inner_text() and "-16%" in tile.inner_text()  # restocked 2h ago, 54,50 vs 64,95
+    assert "Repuesto" in tile.inner_text()
+    assert tile.locator(".badge.deal").count() == 0  # only two shops
     assert tile.locator(".flag .fl, .flag .flt").first.get_attribute("alt") in ("ES", None) or "ES" in tile.inner_text()
     page.wait_for_function("document.querySelector('.tile .thumb img')?.classList.contains('logo')", timeout=4000)
     page.click("#setPicker")
@@ -175,7 +176,10 @@ def test_player_searches_in_english_and_spanish(site, browser):
     assert names(page) == ["Pokémon Lata (Coreano)"]
     page.click("[data-lang=es]")
     page.check("#fDeal")
+    assert names(page) == []
+    page.evaluate("""offer => { byKey["etb-es-me06"].offers.push(offer); renderList(); }""", offer("tres", 85))
     assert len(names(page)) == 1
+    assert page.locator(".tile .badge.deal").inner_text() == "-16%"  # 54.50 compared to median 64.95
     assert not page.errors, page.errors
 
 
