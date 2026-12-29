@@ -103,7 +103,7 @@ def product_type(title, fallback="other"):
         return "other"
     if DAY_2026.search(t) and ("collection" in t or "coleccion" in t):
         return "collection"
-    if re.match(r"^3 sobres pokemon 30 aniversario (?:espanol|es)$", t):
+    if re.match(r"^(?:lote (?:de )?)?3 sobres (?:pokemon )?30[.º°o ]*aniversario (?:espanol|es)$", t):
         return "bundle"
     if "sleeved booster" in t and "display" not in t and "box" not in t:
         return "blister"
@@ -305,7 +305,7 @@ BLISTER_CONTENTS = {
 def blister_family(o, poke, t):
     sid = o["set"]
     if re.search(r"\b(?:display|expositor|case|lote|duo|doble|ambos|both|pair|premium|dual|"
-                 r"checklane|jumbo|poster|[2-9] blisters?|pack de [2-9] blisters?)\b", t) or "+" in o["title"] and len(poke) > 1:
+                 r"checklane|jumbo|poster|[2-9] blisters?|pack de [2-9] blisters?)\b", t) or ("+" in o["title"] and len(poke) > 1):
         return None
     path = re.sub(r"^https?://(?:www\.)?", "", o["url"].split("?")[0]).rstrip("/")
     count, model = BLISTER_CONTENTS.get(path, (None, ""))
@@ -336,6 +336,8 @@ def blister_family(o, poke, t):
             count = count or 3
         if count == 3 and poke <= {"charmeleon"}:
             return ("standard", 3, frozenset({"charmeleon"}))
+    if sid == "me02" and poke in ({"sneasel"}, {"weavile"}) and count is None:
+        count = 3
     if sid == "me02" and count == 3 and not poke and path.startswith("tierkards.com/") and " sneasel " in plain(path):
         poke = frozenset({"sneasel"})
     if count in (1, 3) and len(poke) <= 1:
@@ -352,6 +354,8 @@ def product_family(o, poke):
         return ("partner", series[1] if series else "?", poke)
     if not sid:
         return None
+    if kind == "bundle" and pack_count(t) not in (None, 6) and " bundle " not in t:
+        return ("loose", pack_count(t), poke)
     if kind == "blister":
         return blister_family(o, poke, t)
     if kind == "collection" and DAY_2026.search(t):
@@ -471,6 +475,10 @@ def group_offers(offers, threshold=None, overrides=None):
         tok = tokens(offer["title"], offer.get("hint", ""))
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
+        if offer["type"] == "booster_box" and offer["lang"] in ("es", "en") and offer.get("set") in ("me02", "me04"):
+            # Never let a generic box title bridge half and full displays.
+            if count == 18:
+                var = var | {"half"}
         if offer["type"] in DESIGN_TYPES and not MINI_TIN.search(plain(offer["title"])):
             size = outer_quantity(offer["title"])
             if size:
@@ -595,6 +603,8 @@ def group_offers(offers, threshold=None, overrides=None):
                   and ("multipack" in g["var"] or re.search(r"\d+ (?:cajas|boxes)\b", plain(name)))):
                 name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
         family = g["family"]
+        if family == ("loose", 3, frozenset()) and g["lang"] == "es" and g["set"] == "30th" and not g["var"]:
+            name = "30.º Aniversario · Lote de 3 sobres"
         if family and family[0] == "standard" and g["lang"] == "es" and not g["var"]:
             expansion = {"me04": "Caos Creciente", "me02": "Fuegos Fantasmales"}.get(g["set"])
             if expansion:
@@ -603,7 +613,7 @@ def group_offers(offers, threshold=None, overrides=None):
                 name = f"{expansion} · Blíster de {units}"
                 if family[1] > 1 or family[2]:
                     name += f" · {promo}"
-        if g["lang"] == "es" and g["type"] == "booster_box" and g["count"] in (18, 36) and not g["var"]:
+        if g["lang"] == "es" and g["type"] == "booster_box" and g["count"] in (18, 36) and not g["var"] - {"half"}:
             if g["set"] in ("me02", "me04"):
                 expansion = "Caos Creciente" if g["set"] == "me04" else "Fuegos Fantasmales"
                 name = f"{expansion} · Caja de {g['count']} sobres"
@@ -743,7 +753,8 @@ BOX_OR_PACK = re.compile(
 
 def shopify_format(variant):
     """Only treat explicit packaging options as format selectors."""
-    value = plain(" ".join(variant.get(k) or "" for k in ("title", "option1", "option2", "option3")))
+    options = [variant.get(k) or "" for k in ("option1", "option2", "option3")]
+    value = plain(" ".join(options) if any(options) else variant.get("title"))
     if re.search(r"\b(?:etb|elite trainer|caja (?:de )?entrenador)\b", value):
         return "etb"
     if re.search(r"\b(?:blisters?|tripack|checklane)\b", value):
@@ -763,7 +774,7 @@ FORMAT_LABELS = {"etb": "ETB", "blister": "Blíster", "bundle": "Booster Bundle"
 
 
 def format_title(title, kind, option=""):
-    if product_type(title) == kind and kind != "blister":
+    if product_type(title) == kind and kind != "blister" and not (kind == "booster_box" and pack_count(option)):
         return title
     base = BOX_OR_PACK.sub(" ", title).strip(" -|/")
     base = re.sub(r"\b(?:etb|elite trainer box|booster bundle|bl[ií]ster)\b", " ", base, flags=re.I)
@@ -838,7 +849,9 @@ def parse_shopify(payload, base_url):
         mini = MINI_TIN.search(plain(p.get("title")))
         designs = product_type(p.get("title") or "") in DESIGN_TYPES
         formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
-        split = len(formats - {None}) >= 2 and ("pack" in formats or "booster_box" in formats)
+        split = len(formats - {None}) >= 2 and not mini
+        if not split and formats == {"booster_box"}:
+            split = len({pack_count(v.get("title") or v.get("option1") or "") for v in variants} - {None}) > 1
         has_partial = False
         for v in variants:
             if any(partial_product(v.get(field)) for field in ("title", "option1", "option2", "option3")):
@@ -870,6 +883,14 @@ def parse_shopify(payload, base_url):
             title = p.get("title", "")
             if kind:
                 title = format_title(title, kind, v.get("title") or v.get("option1") or "")
+            if product_type(title) == "blister" and not pack_count(title) and not split:
+                # A description can establish the number of packs even if the
+                # generic product title omits it. Skip contradictory counts.
+                contents = plain(re.sub(r"<[^>]*>", " ", p.get("body_html") or ""))
+                sizes = set(re.findall(r"\b(\d{1,2}) (?:sobres?|booster packs?)\b", contents))
+                if len(sizes) == 1 and sizes <= {"1", "2", "3"}:
+                    n = next(iter(sizes))
+                    title = re.sub(r"\b(bl[ií]sters?)\b", lambda m: m[0] + (" 1 sobre" if n == "1" else f" {n} sobres"), title, count=1, flags=re.I)
             if model and not mini:
                 title = design_title(title, model, choices)
             if model and mini and not re.search(r"\b(?:display|case|expositor|caja|set)\b", plain(model)):
@@ -927,6 +948,12 @@ def parse_woocommerce(payload, variants=None):
                 out.extend(parse_woocommerce([row]))
             continue
         prices = p.get("prices") or {}
+        bounds = prices.get("price_range") or {}
+        if product_type(p.get("name", "")) == "booster_box" and isinstance(bounds, dict):
+            low, high = parse_price(bounds.get("min_amount")), parse_price(bounds.get("max_amount"))
+            if low and high and high > 5 * low:
+                # Missing variant labels. A parent minimum is not a box quote.
+                continue
         minor = int(prices.get("currency_minor_unit", 2))
         raw = prices.get("price")
         if raw in (None, ""):

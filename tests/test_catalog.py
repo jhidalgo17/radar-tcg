@@ -88,5 +88,3 @@ def test_catalog_snapshot(capsys):
                     continue
                 if g["type"] in ("blister", "booster_box", "bundle") or "2026" in g["name"]:
                     print(stage, g["set"], g["type"], g["name"], g["best"], g["stores"])
-                    if stage == "SIMULATED" and g["type"] == "booster_box":
-                        print("CAJAS", [o["title"] for o in g["offers"] if o["available"]][:30])
