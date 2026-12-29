@@ -198,10 +198,18 @@ def slug(text):
 def main():
     only = set(sys.argv[1:])
     cands = load_json(ROOT / "scripts" / "candidatas.json", [])
+    incremental = only == {"--new"}
+    if incremental:
+        only.clear()
     configured = {urlparse(s["url"]).netloc.lower().removeprefix("www.") for s in CONFIG["stores"]}
     cands = [c for c in cands if c["dominio"] not in configured and (not only or c["dominio"] in only)]
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     previous = load_json(DATA / "descubiertas.json", {}).get("tiendas", {})
+
+    if incremental:
+        cands = [c for c in cands if c["dominio"] not in previous]
+        if not cands:
+            return
 
     def run(c):
         store, info = probe(c["dominio"], c.get("pokemon_only", False))
@@ -212,10 +220,10 @@ def main():
             info.update(pais=country, envia_es=ships)
         return c, store, info
 
-    results = {} if not only else dict(previous)
+    results = dict(previous) if only or incremental else {}
     # where the hand-configured stores are, for the flag in the web
-    configured_info = {}
-    for st in CONFIG["stores"]:
+    configured_info = load_json(DATA / "descubiertas.json", {}).get("configuradas", {}) if incremental else {}
+    for st in ([] if incremental else CONFIG["stores"]):
         country, ships = ship_check(session(), st["url"], "shopify")
         configured_info[st["id"]] = {"pais": country, "envia_es": ships}
     with ThreadPoolExecutor(max_workers=8) as pool:
