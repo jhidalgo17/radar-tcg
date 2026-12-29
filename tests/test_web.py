@@ -393,3 +393,22 @@ def test_external_price_includes_shipping(site, browser):
     page.fill("#outsideTotal", "0")
     assert "Revisa" in page.inner_text("#outsideResult")
     assert not page.errors, page.errors
+
+
+def test_master_details_and_duplicate_report(site, browser):
+    page = new_page(browser, site)
+    page.wait_for_selector(".tile")
+    page.evaluate("""() => {
+        const g = byKey['etb-es-me06'];
+        g.confidence = 'alta';
+        g.photosChecked = 2;
+        g.offers[0].priceReview = true;
+        renderList();
+    }""")
+    assert "64,95" in page.locator(".tile .price").first.inner_text()
+    page.locator(".tile").first.click()
+    href = page.locator("#detail a[data-report]").get_attribute("href")
+    assert href.startswith("https://github.com/jhidalgo17/radar-tcg/issues/new?") and "etb-es-me06" in href
+    assert "confianza alta" in page.locator("#detail").inner_text()
+    assert "Precio atípico" in page.locator("#detail").inner_text()
+    assert not page.errors

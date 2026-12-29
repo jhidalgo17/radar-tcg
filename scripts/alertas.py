@@ -154,6 +154,9 @@ def main():
     r.raise_for_status()
     alerts = [parse_alert(i) for i in r.json()
               if i.get("user", {}).get("login", "").lower() == CONFIG["owner"].lower() and "pull_request" not in i]
+    for current in precios.get("grupos", []):
+        for alias in current.get("aliases", []):
+            groups.setdefault(alias, current)
     for alert in alerts:
         group = groups.get(alert["key"])
         if not group:
@@ -163,7 +166,8 @@ def main():
         state["disponible"] = group.get("best") is not None
         if not msg:
             continue
-        top = next((o for o in group["offers"] if o["available"]), group["offers"][0])
+        top = next(o for o in group["offers"] if o["available"] and not o.get("priceReview")
+                   and o["price"] == group["best"])
         notify.send(event_for(group, top, "alerta", precios.get("sets", {}), precios.get("tiendas", {}), extra=msg))
         state["precio"] = group["best"]
         print("aviso enviado:", alert["numero"], msg)

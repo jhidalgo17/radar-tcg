@@ -98,3 +98,21 @@ def test_catalog_snapshot(capsys):
                     "supercollectors.es/producto/pokemon-caos-creciente-booster-box" in o["url"]
                 ):
                     print("SELECTOR", g["type"], o["title"], o["price"], o["available"], o["url"])
+
+
+def test_master_coverage(capsys):
+    from maestro import build
+    path = ROOT / "docs/data/precios.json"
+    if not path.exists():
+        pytest.skip("No generated snapshot in checkout")
+    previous = json.loads(path.read_text())["grupos"]
+    offers = [o for g in previous for o in g["offers"]]
+    photo_path = path.with_name("fotos.json")
+    photos = json.loads(photo_path.read_text()) if photo_path.exists() else {}
+    groups, master = build(group_offers(offers, profiles=True), previous, photos, {}, {})
+    assert len(master["products"]) == len(groups)
+    assert {o["url"] for g in groups for o in g["offers"]} == {o["url"] for o in offers if o["price"] > 0}
+    assert all(len({o["lang"] for o in g["offers"]}) == 1 for g in groups)
+    with capsys.disabled():
+        print("MASTER", len(groups), len(master["signatures"]), len(master["review"]),
+              Counter(g["confidence"] for g in groups))

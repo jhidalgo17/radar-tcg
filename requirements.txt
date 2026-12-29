@@ -1,1 +1,4 @@
 requests>=2.31
+Pillow>=11.3
+numpy>=1.26
+rapidocr-onnxruntime==1.4.4

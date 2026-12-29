@@ -444,7 +444,7 @@ def clean_listing_title(title):
     return re.sub(r"^pro sin l[ií]mites\s*[-–—|:]+\s*", "", title, flags=re.I)
 
 
-def group_offers(offers, threshold=None, overrides=None):
+def group_offers(offers, threshold=None, overrides=None, profiles=False):
     """Cluster offers from different stores that are the same product.
 
     Offers only join a group with the same type and language. Within that, they join the
@@ -649,6 +649,12 @@ def group_offers(offers, threshold=None, overrides=None):
             "stores": len({o["store"] for o in offs}),
             "offers": offs,
         })
+        if profiles:
+            out[-1]["_profile"] = {
+                "count": g["count"], "flags": sorted(g["var"]), "pokemon": sorted(g["poke"]),
+                "family": [sorted(x) if isinstance(x, (set, frozenset)) else x for x in g["family"]] if g["family"] else None,
+                "gtin": g["gtin"], "forced": g["forced"],
+            }
     return sorted(out, key=lambda g: (g["best"] is None, -g["stores"], g["name"]))
 
 
