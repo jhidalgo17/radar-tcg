@@ -167,6 +167,8 @@ def apply_extras(stores, extras, locate=geocode):
             target["liga"] = True
         target["vende_tcg"] = ex.get("vende_tcg", True)
         target["verificado"] = ex.get("fuente_info", "")
+        if ex.get("recogida"):
+            target["recogida"] = ex["recogida"]
     return stores
 
 

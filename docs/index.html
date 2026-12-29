@@ -125,6 +125,7 @@
         <button class="chip on" data-f="especializada">Especializadas</button>
         <button class="chip on" data-f="cadena">Cadenas con TCG</button>
         <button class="chip" data-f="otra">Otras</button>
+        <button class="chip" data-f="pickup">Recogida documentada</button>
         <button class="chip" data-f="liga">Liga oficial Play! Pokémon</button>
         <button class="chip" data-f="tcg">Torneos TCG</button>
         <button class="chip" data-f="vgc">Torneos VGC</button>
@@ -132,6 +133,7 @@
         <button class="chip" data-f="cp">Dan Championship Points</button>
       </div>
     </div>
+    <div id="walk" class="card" hidden></div>
     <div class="mapwrap">
       <div id="map"></div>
       <div class="maplist">
@@ -188,6 +190,7 @@
     <h3 id="adTitle"></h3>
     <label>Avísame si baja de (€) <input id="adPrice" type="number" step="0.01" min="0" inputmode="decimal"></label>
     <label class="switch"><input id="adRestock" type="checkbox" checked><span>Y también si vuelve a haber stock</span></label>
+    <label class="switch"><input id="adCap" type="checkbox" checked><span>Aplicar el límite de precio también al reponer</span></label>
     <div class="row end">
       <button value="cancel" class="ghost">Cancelar</button>
       <button value="ok" class="primary">Guardar alerta</button>

@@ -43,7 +43,9 @@ def due(alert, group, state):
     was_available = state.get("disponible")
     wants_restock = "reposici" in alert["tipo"]
     wants_price = "bajada" in alert["tipo"] or "precio" in alert["tipo"]
-    if best is None:
+    # Older subscriptions requested restocks regardless of price.
+    capped = "dentro del límite" in alert["tipo"]
+    if best is None or (capped and alert["max"] is not None and best > alert["max"]):
         return None
     if wants_restock and was_available is False:
         return f"{group['name']} vuelve a estar disponible: {best:.2f} €"
