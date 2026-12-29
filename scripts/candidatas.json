@@ -1372,5 +1372,365 @@
   "dominio": "decksden.es",
   "nombre": "DecksDen",
   "fuente": "busqueda"
+ },
+ {
+  "dominio": "tcgnakama.es",
+  "nombre": "TCG Nakama",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "carteristatcg.com",
+  "nombre": "Carterista TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokebaul.es",
+  "nombre": "Pokébaúl",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kadoplay.com",
+  "nombre": "Kado Play",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tiendasuperjuguete.com",
+  "nombre": "Super Juguete",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "alcalacomics.com",
+  "nombre": "Alcalá Cómics",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "hipergol.com",
+  "nombre": "Hipergol",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "collectorage.com",
+  "nombre": "Collector Age",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cartooncorp.net",
+  "nombre": "Cartooncorp Evolution",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "madakiba.com",
+  "nombre": "Madakiba",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tcgparada.com",
+  "nombre": "TCG Parada",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "depokemon.com",
+  "nombre": "DePokemon",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "zavers.es",
+  "nombre": "Zavers",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "zialtcg.com",
+  "nombre": "Zial TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "nextturntcg.es",
+  "nombre": "Next Turn TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "mazobueno.es",
+  "nombre": "Mazo Bueno",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tomokoru.com",
+  "nombre": "Tomokoru",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tcgnuevosellado.es",
+  "nombre": "TCG Nuevo Sellado",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "hittotcg.com",
+  "nombre": "Hitto TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "latiendascum.com",
+  "nombre": "La Tienda Scum",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "odisseygames.com",
+  "nombre": "Odissey Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "holoplazatcg.com",
+  "nombre": "HoloPlaza TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "universalcards.es",
+  "nombre": "UniversalCards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "bunkergames.es",
+  "nombre": "Bunker Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "sweetcardsvalencia.com",
+  "nombre": "Sweet Cards Valencia",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "lapokedex.es",
+  "nombre": "La Pokédex",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "psypacks.com",
+  "nombre": "PsyPacks",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "onlychases.com",
+  "nombre": "OnlyChases",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "alcacenter.es",
+  "nombre": "Alcacenter",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "mysteriakard.com",
+  "nombre": "Mysteria Kard",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kurigames.com",
+  "nombre": "Kuri Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "sasarotcg.com",
+  "nombre": "Sasaro TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "therarebox.es",
+  "nombre": "The Rare Box",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "nipponstore.es",
+  "nombre": "Nippon Store",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elshowtcg.com",
+  "nombre": "El Show TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "otoritcg.com",
+  "nombre": "Otori TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "broncatcg.com",
+  "nombre": "Bronca TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cityof.cards",
+  "nombre": "City of Cards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "disfrutalo-tcg.com",
+  "nombre": "DisfrutaLo TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "shinkatcg.com",
+  "nombre": "Shinka TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "tcgacademy.es",
+  "nombre": "TCG Academy",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kimikimi.es",
+  "nombre": "KimiKimi",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "dynos.es",
+  "nombre": "Dynos",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "blazikards.es",
+  "nombre": "Blazikards",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "noraku.es",
+  "nombre": "Noraku",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "ichibastation.es",
+  "nombre": "Ichiba Station",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "privatevaulted.com",
+  "nombre": "Private Vaulted",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "losersclub.es",
+  "nombre": "Losers Club",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "arcotcg.com",
+  "nombre": "Arco TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "eliusweb.com",
+  "nombre": "Elius",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "puertofantasy.es",
+  "nombre": "Puerto Fantasy",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "rarehit.es",
+  "nombre": "Rare Hit TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "pokecaos.com",
+  "nombre": "Pokecaos",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "krucisgames.es",
+  "nombre": "Krucis Games",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "laboutiquedelsobre.com",
+  "nombre": "La Boutique del Sobre",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cardsaddictstcg.com",
+  "nombre": "Cards Addicts TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "shinyverso.com",
+  "nombre": "ShinyVerso",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "kaizen-store.es",
+  "nombre": "Kaizen Store",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "minitcg.com",
+  "nombre": "MiniTCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "veragames.es",
+  "nombre": "VeraGames",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "factorycardstcg.com",
+  "nombre": "Factory Cards TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "shinigamicomics.com",
+  "nombre": "Shinigami Cómics",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "inspectortcg.es",
+  "nombre": "Inspector TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "magiceventgn.com",
+  "nombre": "Magic Event",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "zeppelindreams.com",
+  "nombre": "Zeppelin Dreams",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "masterballcardstgn.com",
+  "nombre": "Master Ball Cards TGN",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "elcauludic.com",
+  "nombre": "El Cau Lúdic",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "topdeckstore.es",
+  "nombre": "Top Deck Store",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "cartorium.es",
+  "nombre": "Cartorium",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "metixtcg.com",
+  "nombre": "Metix TCG",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "lacripta.es",
+  "nombre": "La Cripta Blanes",
+  "fuente": "busqueda"
+ },
+ {
+  "dominio": "chewecenter.com",
+  "nombre": "Chewe Center",
+  "fuente": "busqueda"
  }
 ]
