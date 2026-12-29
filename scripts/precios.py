@@ -16,7 +16,7 @@ import html
 
 from common import (CONFIG, DATA, SetIndex, group_offers, guess_language, is_pokemon_tcg, language, load_json, parse_jsonld,
                     parse_price, parse_shopify, parse_woocommerce, product_type, save_json, set_brief,
-                    stable_keys, woo_formats)
+                    woo_formats)
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -453,8 +453,16 @@ def main():
     offers += keep_failed(status, prev_offers, prev_data.get("tiendas", {}), now)
 
     overrides = load_json(DATA / "agrupar.json", {})
-    groups = stable_keys(group_offers(offers, overrides=overrides), prev_data.get("grupos", []),
-                         forced=set(overrides.values()))
+    from maestro import build
+    from visual import collect
+    groups = group_offers(offers, overrides=overrides, profiles=True)
+    photos = load_json(DATA / "fotos.json", {})
+    registry = load_json(DATA / "maestro.json", {}).get("signatures", {})
+    if not only:
+        collect(groups, photos)
+        save_json(DATA / "fotos.json", photos)
+    groups, master = build(groups, prev_data.get("grupos", []), photos, registry, overrides)
+    save_json(DATA / "maestro.json", master)
     seen = load_json(DATA / "vistos.json", {})
     history = load_json(DATA / "historial.json", {})
     today = now[:10]
@@ -470,7 +478,7 @@ def main():
             del pts[:-CONFIG["history_points"]]
         info = seen.setdefault(g["key"], {"visto": now})
         for o in g["offers"]:
-            if o.get("viejo"):
+            if o.get("viejo") or o.get("priceReview"):
                 continue
             old = prev_offers.get(o["url"])
             base = {"key": g["key"], "tienda": o["store"], "url": o["url"], "precio": o["price"]}

@@ -71,7 +71,7 @@ function shipCost(o) {
   return e.coste ?? null;
 }
 /* a store not refreshed only counts if no other has it */
-function inStock(g) { const all = liveOffers(g).filter((o) => o.available), fresh = all.filter((o) => !o.viejo); return fresh.length ? fresh : all; }
+function inStock(g) { const all = liveOffers(g).filter((o) => o.available && !o.priceReview), fresh = all.filter((o) => !o.viejo); return fresh.length ? fresh : all; }
 const total = (o) => o.price + (shipCost(o) ?? 0);
 function cheapest(offers, by) { return offers.length ? offers.reduce((a, b) => (by(b) < by(a) ? b : a)) : null; }
 /* cheapest offer on shelf price: what alerts and "chollos" are about */
@@ -113,7 +113,7 @@ function storeCount(g) {
   return new Set(offers.map(o => o.store)).size;
 }
 function dealPct(g) {
-  if (/por confirmar/i.test(g.name)) return 0;
+  if (g.confidence === "baja" || /por confirmar/i.test(g.name)) return 0;
   // One current price per shop. Repeated offers cannot skew the reference.
   const shops = new Map();
   for (const o of inStock(g)) {
@@ -129,7 +129,8 @@ function dealPct(g) {
 }
 function badgesOf(g) {
   const b = [];
-  if (!bestOf(g)) b.push(`<span class="badge out">Agotado</span>`);
+  if (!bestOf(g) && g.offers.some(o => o.priceReview && o.available)) b.push(`<span class="badge out">Revisar precio</span>`);
+  else if (!bestOf(g)) b.push(`<span class="badge out">Agotado</span>`);
   else if (daysAgo(g.repuesto) < 2) b.push(`<span class="badge restock">Repuesto</span>`);
   if (daysAgo(g.visto) < NEW_DAYS && DATA.primera !== g.visto?.slice(0, 10)) b.push(`<span class="badge new">Nuevo</span>`);
   const d = dealPct(g); if (d) b.push(`<span class="badge deal" title="Ahorro frente a la mediana de al menos tres tiendas con stock, sin envío">-${d}%</span>`);
@@ -303,15 +304,22 @@ function sparkline(key) {
     <polyline fill="none" stroke="var(--red)" stroke-width="3" vector-effect="non-scaling-stroke" points="${pts}"/></svg>
     <div class="muted small">Mínimo ${eur(min)} · máximo ${eur(max)} · desde ${h[0][0]}</div></div>`;
 }
+function duplicateReport(g) {
+  const title = "Revisar duplicado · " + g.name.slice(0, 100);
+  const body = ["Ficha de Radar TCG", g.name, "Identificador " + g.key,
+    [g.lang, g.set, g.type].filter(Boolean).join(" · "),
+    "", "Otra ficha o tienda", "", "Qué coincide o qué está mal", ""].join("\n");
+  return "https://github.com/" + REPO + "/issues/new?" + new URLSearchParams({ title, body });
+}
 function openDetail(key) {
   const g = byKey[key]; if (!g) return;
   const s = setOf(g), logo = setLogo(s, g.lang), best = bestOf(g);
   const known = (o) => !prefs.ship || shipCost(o) != null;
   const value = (o) => (prefs.ship ? total(o) : o.price);
-  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || value(a) - value(b) || (known(b) - known(a))).map((o) => `
+  const offers = [...liveOffers(g)].sort((a, b) => (b.available - a.available) || Number(!!a.priceReview) - Number(!!b.priceReview) || value(a) - value(b) || (known(b) - known(a))).map((o) => `
     <div class="offer ${best && o === best ? "best" : ""}">
       <img src="${favicon(o.url)}" alt="" loading="lazy">
-      <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span><br><span class="small muted ship">${shipNote(o)}${shipInfo(o.store)?.fuente ? ` · <a href="${esc(shipInfo(o.store).fuente)}" target="_blank" rel="noopener" title="${esc(shipInfo(o.store).texto || "")}">según su web</a>` : ""}</span></span>
+      <span class="who"><b>${esc(storeInfo(o.store).nombre)}</b><br><span class="st ${o.available ? "in" : "out"}">${o.available ? "En stock" : "Sin stock"}${o.priceReview ? " · Precio atípico, excluido del mínimo" : ""}${o.viejo ? " · sin actualizar" : ""}</span><span class="small muted">${originNote(o.store)}</span><br><span class="small muted ship">${shipNote(o)}${shipInfo(o.store)?.fuente ? ` · <a href="${esc(shipInfo(o.store).fuente)}" target="_blank" rel="noopener" title="${esc(shipInfo(o.store).texto || "")}">según su web</a>` : ""}</span></span>
       <span class="cost"><b class="price">${eur(value(o))}</b>${best && o === best ? `<small class="win">la más barata</small>` : best && o.available && value(o) > value(best) ? `<small>+${eur(value(o) - value(best))}</small>` : ""}</span>
       <a class="btn ${o.available ? "primary" : ""} go" href="${esc(o.url)}" target="_blank" rel="noopener">Ir ${icon("out")}</a>
     </div>`).join("");
@@ -320,7 +328,7 @@ function openDetail(key) {
     <div class="dhead">${thumb(g, true)}<div><h3>${esc(g.name)}</h3>
       ${s ? `<div class="setline">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<span>${esc(setName(s, g.lang))}${s.serie_es || s.serie_en ? ` · ${esc(((g.lang === "es" || g.lang === "lat") && s.serie_es) || s.serie_en || "")}` : ""}</span></div>` : ""}
       <div class="badges inline">${badgesOf(g)}</div>
-      <div class="dprice">${best ? `<b class="price">${eur(value(best))}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}${prefs.ship ? (known(best) ? ", con envío" : ", sin contar el envío") : ""}</span>` : `<b class="out">Agotado en todas</b>`}</div>
+      <div class="dprice">${best ? `<b class="price">${eur(value(best))}</b> <span class="muted small">en ${esc(storeInfo(best.store).nombre)}${prefs.ship ? (known(best) ? ", con envío" : ", sin contar el envío") : ""}</span>` : `<b class="out">${g.offers.some(o => o.priceReview && o.available) ? "Precio por confirmar" : "Agotado en todas"}</b>`}</div>
     </div></div>
     <details class="card">
       <summary><b>Comparar con TikTok Shop u otra oferta</b></summary>
@@ -328,14 +336,21 @@ function openDetail(key) {
       <label>Total de la oferta (€)<input type="number" id="outsideTotal" inputmode="decimal" min="0.01" step="0.01"></label>
       <p id="outsideResult" aria-live="polite"></p>
     </details>
+    ${g.confidence ? `<details class="card">
+      <summary><b>Identificación del producto · confianza ${esc(g.confidence)}</b></summary>
+      <p class="small">Se comparan la expansión, el formato, el idioma y las variantes indicadas por las tiendas. La confianza se refiere a la agrupación de ofertas.</p>
+      <p class="small">${g.photosChecked ? "Ofertas con imagen analizada · " + Number(g.photosChecked) : "Sin imágenes analizadas todavía"}${g.visualMatch ? " · Coincidencia visual y de contenido" : ""}</p>
+      <p class="small muted">ID · ${esc(g.key)}</p>
+    </details>` : ""}
     <div class="offers">${offers}</div>
     ${sparkline(g.key)}
+    <p class="small"><a data-report href="${esc(duplicateReport(g))}" target="_blank" rel="noopener noreferrer">Reportar duplicado</a> · Se abrirá un borrador en GitHub. Si lo envías, será público.</p>
     <div class="dactions">
       <button class="primary" data-alert="${esc(g.key)}">${icon("bell")} ${alerts.some((a) => a.key === g.key) ? "Editar alerta" : "Crear alerta"}</button>
       ${s ? `<button class="ghost" data-filterset="${esc(s.id)}">${icon("cards")} Ver toda la colección</button>` : ""}
       <a class="btn" href="https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(g.name.replace(/\(.*?\)/g, ""))}" target="_blank" rel="noopener">Cardmarket ${icon("out")}</a>
     </div>`;
-  const delivered = cheapest(liveOffers(g).filter(o => o.available && !o.viejo && shipCost(o) != null), total);
+  const delivered = cheapest(liveOffers(g).filter(o => o.available && !o.priceReview && !o.viejo && shipCost(o) != null), total);
   $("#outsideTotal").addEventListener("input", e => {
     const price = e.target.valueAsNumber, output = $("#outsideResult");
     if (!e.target.value) { output.textContent = ""; return; }
