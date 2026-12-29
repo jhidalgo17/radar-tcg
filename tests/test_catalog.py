@@ -38,6 +38,7 @@ def test_catalog_snapshot(capsys):
     after = group_offers([o for bucket in buckets.values() for o in bucket])
     kept = [o for g in after for o in g["offers"]]
     for g in after:
+        assert len({o["gtin"] for o in g["offers"] if o.get("gtin")}) <= 1
         assert len({o["set"] for o in g["offers"] if o.get("set")}) <= 1
         assert len({o["url"] for o in g["offers"]}) == len(g["offers"])
     assert {o["url"] for o in kept} == {o["url"] for b in buckets.values() for o in b if o["price"] > 0}
@@ -56,7 +57,11 @@ def test_catalog_snapshot(capsys):
         for g in after:
             if keys[g["type"], g["lang"], g.get("set"), strip_accents(g["name"])] > 1:
                 print("AUDIT repeated", g["name"], g["lang"], g["best"], [(o["title"], o["price"]) for o in g["offers"]][:3])
-        for g in after:
-            if g["lang"] == "es" and g["set"] == "30th" and g["best"]:
-                print("AFTER30", g["type"], g["best"], g["stores"], g["name"],
-                      [(o["title"],o["price"]) for o in g["offers"] if o["available"]][:2])
+        # Report the actual published groups separately from the offline simulation.
+        tagged = [o for o in offers if o.get("gtin")]
+        print("GTIN", len(tagged), "offers from", len({o["store"] for o in tagged}), "stores")
+        anniversary = [g for g in groups if g["lang"] == "es" and g["set"] == "30th" and g["best"]]
+        print("LIVE30", len(anniversary), "listings")
+        for g in anniversary:
+            active = {o["store"] for o in g["offers"] if o["available"] and not o.get("viejo")}
+            print("LIVE30", g["type"], g["best"], len(active), "active stores", g["name"])
