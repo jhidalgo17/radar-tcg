@@ -370,6 +370,15 @@ def section_identity(offer, aliases=None):
     return (kind, sid, signature) if signature else None
 
 
+def clean_listing_title(title):
+    """Remove store markup and membership banners, never extract a price from a title."""
+    if "<" in title or "&lt;" in title:
+        title = re.sub(r"<[^>]+>", " ", html.unescape(title))
+        title = " ".join(title.split())
+    title = re.sub(r"^precio pro\s*:\s*[\d.,]+\s*€\s*", "", title, flags=re.I)
+    return re.sub(r"^pro sin l[ií]mites\s*[-–—|:]+\s*", "", title, flags=re.I)
+
+
 def group_offers(offers, threshold=None, overrides=None):
     """Cluster offers from different stores that are the same product.
 
@@ -389,6 +398,9 @@ def group_offers(offers, threshold=None, overrides=None):
             continue
         if (o.get("price") or 0) <= 0:
             continue
+        title = clean_listing_title(o["title"])
+        if title and title != o["title"]:
+            o = dict(o, title=title)
         old = unique.get(o["url"])
         if old is None or (old.get("viejo") and not o.get("viejo")):
             unique[o["url"]] = o

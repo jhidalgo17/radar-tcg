@@ -760,3 +760,13 @@ def test_real_options_resolve_and_without_changing_parent_packs_or_language():
     assert sorted(g["best"] for g in groups) == [39, 45, 75, 110]
     p["variants"] = [{"price": 80, "option1": "Espeon y Umbreon", "available": True}]
     assert "Espeon y Umbreon" in parse_shopify({"products": [p]}, "https://shop.example")[0]["title"]
+
+
+def test_membership_banner_does_not_create_a_second_product_or_change_price():
+    banner = '<p style="color: red"><u>Precio PRO: 14.99€</u></p>'
+    title = "Battle Deck Melmetal V – Pokemon GO – Español"
+    offers = [listing(banner + prefix + title, str(i), store="pokebank", price=19.99)
+              for i, prefix in enumerate(["", "PRO SIN LÍMITES – "])]
+    group, = group_offers(offers)
+    assert group["stores"] == 1 and group["name"] == title and group["best"] == 19.99
+    assert len(group["offers"]) == 2
