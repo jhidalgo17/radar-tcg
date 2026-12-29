@@ -43,13 +43,14 @@ def due(alert, group, state):
     was_available = state.get("disponible")
     wants_restock = "reposici" in alert["tipo"]
     wants_price = "bajada" in alert["tipo"] or "precio" in alert["tipo"]
-    # Match alertMet in docs/app.js: an explicit price cap applies to restocks too.
-    if best is None or (alert["max"] is not None and best > alert["max"]):
+    # Older subscriptions requested restocks regardless of price.
+    capped = "dentro del límite" in alert["tipo"]
+    if best is None or (capped and alert["max"] is not None and best > alert["max"]):
         return None
     if wants_restock and was_available is False:
         return f"{group['name']} vuelve a estar disponible: {best:.2f} €"
     last = state.get("precio")
-    if wants_price and alert["max"] is not None and (last is None or best < last):
+    if wants_price and alert["max"] is not None and best <= alert["max"] and (last is None or best < last):
         return f"{group['name']}: {best:.2f} € (tu límite: {alert['max']:.2f} €)"
     return None
 

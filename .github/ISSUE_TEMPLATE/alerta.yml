@@ -21,6 +21,7 @@ body:
       label: Avisar de
       options:
         - Bajada de precio y reposición
+        - Bajada de precio y reposición dentro del límite
         - Solo bajada de precio
         - Solo reposición
     validations:

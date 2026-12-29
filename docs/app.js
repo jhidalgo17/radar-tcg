@@ -382,6 +382,9 @@ function openAlertDialog(key) {
   $("#adTitle").textContent = g.name;
   $("#adPrice").value = existing?.max ?? (best ? Math.floor(best.price * 0.9) : "");
   $("#adRestock").checked = existing ? existing.restock : true;
+  $("#adCap").checked = existing ? !!existing.cap : true;
+  $("#adCap").disabled = !$("#adRestock").checked;
+  $("#adRestock").onchange = () => { $("#adCap").disabled = !$("#adRestock").checked; };
   $("#alertDialog").showModal();
 }
 $("#alertDialog").addEventListener("close", () => {
@@ -389,7 +392,7 @@ $("#alertDialog").addEventListener("close", () => {
   const g = byKey[dialogKey];
   const max = parseFloat(String($("#adPrice").value).replace(",", "."));
   alerts = alerts.filter((a) => a.key !== dialogKey);
-  alerts.push({ key: dialogKey, name: g.name, lang: g.lang, type: g.type, set: g.set, max: Number.isFinite(max) && max > 0 ? max : null, restock: $("#adRestock").checked, created: new Date().toISOString().slice(0, 10) });
+  alerts.push({ key: dialogKey, name: g.name, lang: g.lang, type: g.type, set: g.set, max: Number.isFinite(max) && max > 0 ? max : null, restock: $("#adRestock").checked, cap: $("#adCap").checked, created: new Date().toISOString().slice(0, 10) });
   store.set("radar.alerts", alerts);
   renderList(false); renderAlertCount();
 });
@@ -406,7 +409,7 @@ function alertMet(a, g) {
 function issueUrl(a, g) {
   const p = new URLSearchParams({
     template: "alerta.yml", labels: "alerta", title: `Alerta: ${a.name}`,
-    clave: g?.key || a.key, precio: a.max ?? "", avisar: a.restock ? (a.max != null ? "Bajada de precio y reposición" : "Solo reposición") : "Solo bajada de precio",
+    clave: g?.key || a.key, precio: a.max ?? "", avisar: a.restock ? (a.max != null ? (a.cap ? "Bajada de precio y reposición dentro del límite" : "Bajada de precio y reposición") : "Solo reposición") : "Solo bajada de precio",
   });
   return `https://github.com/${REPO}/issues/new?${p}`;
 }
@@ -418,7 +421,7 @@ function renderAlerts() {
   $("#alertList").innerHTML = alerts.length ? alerts.map((a, i) => {
     const g = groupForAlert(a); const met = alertMet(a, g); const best = g && bestPriceOf(g);
     return `<div class="card ${met ? "met" : ""}"><b>${FLAG[a.lang] || ""} ${esc(a.name)}</b><div class="small muted">
-      ${a.max != null ? `Límite ${eur(a.max)}` : "Sin límite de precio"}${a.restock ? " · y reposición" : ""} · ahora ${g ? (best ? eur(best.price) : "agotado") : "no encontrado hoy"}</div>
+      ${a.max != null ? `Límite ${eur(a.max)}` : "Sin límite de precio"}${a.restock ? (a.cap && a.max != null ? " · reposición dentro del límite" : " · y reposición") : ""} · ahora ${g ? (best ? eur(best.price) : "agotado") : "no encontrado hoy"}</div>
       ${met ? `<p class="in"><b>Se cumple</b> en ${esc(storeInfo(best.store).nombre)}: <a href="${esc(best.url)}" target="_blank" rel="noopener">ir a la tienda ↗</a></p>` : ""}
       <div class="row"><a class="btn" href="${issueUrl(a, g)}" target="_blank" rel="noopener">Avisarme en el móvil</a>
       ${g ? `<button class="ghost" data-open="${esc(g.key)}">Ver</button>` : ""}<button class="ghost" data-del="${i}">Borrar</button></div></div>`;

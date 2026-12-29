@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from alertas import due, parse_alert
 
 
-def subscription(limit, mode="Bajada de precio y reposición"):
+def subscription(limit, mode="Bajada de precio y reposición dentro del límite"):
     body = f"### Clave del producto\nitem\n### Precio máximo (€)\n{limit}\n### Avisar de\n{mode}"
     return parse_alert({"number": 123, "body": body})
 
