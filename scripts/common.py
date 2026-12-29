@@ -42,7 +42,7 @@ TYPES = [
     ("tin", r"\b(?:mini[ -]?)?(?:latas?|tins?)\b"),
     ("deck", r"\b(?:mazos?|decks?|barajas?)\b|build ?& ?battle|caja de combate"),
     ("blister", r"blister|checklane|\btri[ -]?pack\b"),
-    ("bundle", r"\bbooster[ -]?bundles?\b"),
+    ("bundle", r"\b(?:booster[ -]?)?bundles?\b"),
     ("booster_box", r"\bbooster[ -]?box(?:es)?\b|caja de (?:36|30|24|20|18) sobres|caja de sobres|caja de refuerzo"),
     ("collection", r"\b(?:coleccion|collection|collector chest|estuche)\b"),
     ("collection", r"\bcard display\b"),
@@ -250,6 +250,56 @@ def set_aliases():
     return aliases
 
 
+def gtin_fields(record):
+    """Keep only validated GTINs. Store-specific SKU numbers are not global IDs."""
+    for field in ("gtin14", "gtin13", "gtin12", "gtin8", "gtin", "barcode", "global_unique_id", "ean"):
+        code = str(record.get(field) or "").strip()
+        if not re.fullmatch(r"[0-9]{8}|[0-9]{12,14}", code) or len(set(code)) == 1:
+            continue
+        if sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(reversed(code))) % 10 == 0:
+            return {"gtin": code.zfill(14)}
+    return {}
+
+
+def product_family(o, poke):
+    """Match recurring product lines by set, treating outer quantity separately from contents."""
+    t = plain(o["title"])
+    kind, sid = o["type"], o.get("set")
+    if not sid:
+        return None
+    if kind == "tin" and (re.search(r"\bmini ?(?:latas?|tins?)\b", t)
+                          or (sid == "30th" and not poke and " latas " in t and " ex " not in t)):
+        qty = re.search(r"\b(?:x ?)?(\d{1,2}) ?x? ?(?:mini ?)?(?:latas?|tins?)\b"
+                        r"|\b(?:pack|lote|set|caja|display|case) (?:de |of )?(\d{1,2})\b"
+                        r"|\b(?:latas?|tins?) x ?(\d{1,2})\b", t)
+        n = int(next(filter(None, qty.groups()))) if qty else None
+        if n == 30 and sid == "30th":
+            n = None
+        if not n and re.search(r"\b(?:display|case|expositor|caja|completo|completa|full set)\b", t):
+            n = "display"
+        design = re.search(r"\b(?:modelo|design|diseno|artwork) ([a-z0-9])\b", t)
+        return ("mini", n or 1, poke, design[1] if design else "")
+    if kind == "collection" and " first partner " in t:
+        series = re.search(r"\b(?:series?|volumen|vol|wave) (\d+)\b", t)
+        return ("partner", series[1] if series else "?", poke)
+    if sid != "30th":
+        return None
+    if kind == "collection":
+        if re.search(r"\bposter(?:es|s)?\b", t) and poke <= {"articuno", "moltres", "zapdos"}:
+            return ("poster",)
+        if " ex " in t and poke <= {"sylveon", "greninja"}:
+            if len(poke) == 1:
+                return ("ex", next(iter(poke)))
+            if re.search(r"\b(?:pack|lote|ambas|pair|duo|2 cajas|dos cajas|both)\b|\+", o["title"], re.I):
+                return ("ex", "pair")
+            return ("ex", "assorted")
+        if " figure " in t:
+            return ("figure", poke)
+    if kind == "blister" and " sticker " not in t and pack_count(t) == 2:
+        return ("two-pack", poke)
+    return None
+
+
 def section_identity(offer, aliases=None):
     """Compare equivalent title spellings independently of a store's category tags."""
     title = plain(offer["title"])
@@ -298,6 +348,13 @@ def group_offers(offers, threshold=None, overrides=None):
         tok = tokens(offer["title"], offer.get("hint", ""))
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
+        family = product_family(offer, poke)
+        if family and family[0] == "mini":
+            count = family[1]
+            var = var - {"mini", "display", "case", "multipack"}
+        if family and family[0] == "poster":
+            poke = frozenset()
+        gtin = offer.get("gtin")
         identity = section_identity(offer, aliases)
         if identity and identity[0] == "spc":
             poke = frozenset({"eevee"})
@@ -316,12 +373,25 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
                 continue
+            if g["family"] != family:
+                continue
+            if gtin and g["gtin"] and gtin != g["gtin"]:
+                continue
             if count and g["count"] and count != g["count"]:
                 continue
             if g["var"] != var and not (offer["type"] in SET_UNIQUE_TYPES and g["var"] - {"mega", "ultra", "super"} == var - {"mega", "ultra", "super"}):
                 continue  # damaged, Latin American, Mega, Ultra vs Super Premium…
             if offer["type"] == "etb" and poke and g["poke"] and poke != g["poke"]:
                 continue  # Koraidon and Miraidon, even if a generic ETB was listed first
+            if family or (gtin and gtin == g["gtin"] and g["poke"] == poke):
+                if family and g["set"] != offer.get("set"):
+                    continue
+                reference = g["offers"][0]["price"]
+                if reference / 2.2 <= offer["price"] <= reference * 2.2:
+                    best, best_score = g, 1.0
+                    break
+                if family:
+                    continue
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
             if identity and identity in g["identities"] and g["set"] == offer.get("set"):
@@ -355,6 +425,7 @@ def group_offers(offers, threshold=None, overrides=None):
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
             best["offers"].append(offer)
+            best["gtin"] = best["gtin"] or gtin
             if not forced:
                 exact[name_key] = best
             best["names"].add(name)
@@ -368,7 +439,7 @@ def group_offers(offers, threshold=None, overrides=None):
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
                        "offers": [offer], "forced": bool(forced), "set": offer.get("set"),
-                       "poke": poke, "var": var, "count": count, "names": {name}, "identities": {identity}})
+                       "family": family, "gtin": gtin, "poke": poke, "var": var, "count": count, "names": {name}, "identities": {identity}})
         if not forced:
             exact[name_key] = groups[-1]
     out = []
@@ -381,6 +452,13 @@ def group_offers(offers, threshold=None, overrides=None):
             elif (g["var"] <= {"super", "multipack", "case"} and g["count"]
                   and ("multipack" in g["var"] or re.search(r"\d+ (?:cajas|boxes)\b", plain(name)))):
                 name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
+        family = g["family"]
+        if family and g["set"] == "30th" and g["lang"] == "es" and not g["var"]:
+            label = {("poster",): "Colección con póster", ("ex", "assorted"): "Caja ex · modelo por confirmar",
+                     ("ex", "sylveon"): "Caja Sylveon ex", ("ex", "greninja"): "Caja Greninja ex",
+                     ("mini", 1, frozenset(), ""): "Minilata · 1 unidad (diseño según tienda)"}.get(family)
+            if label:
+                name = f"30.º Aniversario · {label}"
         in_stock = [o for o in offs if o["available"]]
         set_id = next((o.get("set") for o in offs if o.get("set")), None)
         out.append({
@@ -545,7 +623,7 @@ def parse_shopify(payload, base_url):
             if (len(by_variant) > 1 or has_partial) and v.get("id") is not None:
                 url += f"?variant={v.get('id')}"
             out.append({"title": title, "price": price, "available": bool(avail), "url": url,
-                        "image": img, "hint": " ".join(f"set{s}" for s in sets) if kind else hint})
+                        "image": img, **gtin_fields(v), "hint": " ".join(f"set{s}" for s in sets) if kind else hint})
     return out
 
 
@@ -561,7 +639,7 @@ def parse_woocommerce(payload):
         price = round(int(raw) / (10 ** minor), 2)
         img = (p.get("images") or [{}])[0].get("src") if p.get("images") else None
         out.append({"title": html.unescape(p.get("name", "")), "price": price,
-                    "available": bool(p.get("is_in_stock")), "url": p.get("permalink"), "image": img})
+                    "available": bool(p.get("is_in_stock")), "url": p.get("permalink"), "image": img, **gtin_fields(p)})
     return out
 
 
@@ -611,7 +689,7 @@ def parse_jsonld(page_html, page_url):
             if isinstance(img, dict):
                 img = img.get("url")
             url = node.get("url") or (offers[0].get("url") if offers else None) or page_url
-            out.append({"title": html.unescape(node.get("name", "")), "url": url, "image": img, **best})
+            out.append({"title": html.unescape(node.get("name", "")), "url": url, "image": img, **gtin_fields(node), **best})
     return out
 
 

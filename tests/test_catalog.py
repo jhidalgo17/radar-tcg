@@ -56,6 +56,7 @@ def test_catalog_snapshot(capsys):
         for g in after:
             if keys[g["type"], g["lang"], g.get("set"), strip_accents(g["name"])] > 1:
                 print("AUDIT repeated", g["name"], g["lang"], g["best"], [(o["title"], o["price"]) for o in g["offers"]][:3])
-        for g in groups:
+        for g in after:
             if g["lang"] == "es" and g["set"] == "30th" and g["best"]:
-                print("BASE30", g["type"], g["best"], [o["title"] for o in g["offers"] if o["available"]])
+                print("AFTER30", g["type"], g["best"], g["stores"], g["name"],
+                      [(o["title"],o["price"]) for o in g["offers"] if o["available"]][:2])
