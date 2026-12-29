@@ -400,6 +400,10 @@ def keep_failed(status, prev_offers, prev_status, now):
     return kept
 
 
+def catalog_status(groups, now):
+    return {"actualizado": now, "ofertas": sum(len(g["offers"]) for g in groups), "productos": len(groups)}
+
+
 def main():
     sets = SetIndex(load_json(DATA / "sets.json", {"sets": []})["sets"])
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
@@ -482,7 +486,8 @@ def main():
     # precios.json only changes when the data does (keeps the git history small);
     # the time of the last check goes to the tiny estado.json
     save_json(DATA / "precios.json", {"tiendas": status, "sets": set_info, "grupos": groups})
-    save_json(DATA / "estado.json", {"actualizado": now, "ofertas": len(offers), "productos": len(groups)})
+    summary = catalog_status(groups, now)
+    save_json(DATA / "estado.json", summary)
     save_json(DATA / "vistos.json", seen)
     save_json(DATA / "historial.json", history)
     if changes:
@@ -494,7 +499,7 @@ def main():
         old = load_json(DATA / "cambios.json", {})
         if old.get("ultimos"):
             save_json(DATA / "cambios.json", {**old, "ultimos": 0})
-    print(f"{len(offers)} ofertas, {len(groups)} productos, {len(changes)} cambios")
+    print(f"{summary['ofertas']} ofertas, {len(groups)} productos, {len(changes)} cambios")
 
 
 if __name__ == "__main__":

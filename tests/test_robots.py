@@ -513,3 +513,19 @@ def test_explicit_format_overrules_generic_shop_category():
     assert product_type("Pokémon Booster", "booster_box") == "booster_box"
     assert product_type("Sobre x10") == "bundle"
     assert len(group_offers([listing("Sobre x10", "a"), listing("Sobre x5", "b")])) == 2
+
+
+def test_etb_artwork_and_wholesale_cases():
+    offers = [listing("ETB", "a"), listing("ETB Koraidon", "b"), listing("ETB Miraidon", "c"),
+              listing("Pokémon Elite Trainer Box Miraidon", "d")]
+    groups = group_offers(offers)
+    assert len(groups) == 2
+    assert all(not {"b", "c"} <= {o["url"] for o in g["offers"]} for g in groups)
+    assert len(group_offers([listing("Booster Box", "e"), listing("Sealed Case of 6 Booster Boxes", "f")])) == 2
+
+
+def test_status_counts_only_published_offers():
+    from precios import catalog_status
+    groups = group_offers([listing("Sobre", "a"), listing("Sobre", "a"), listing("Sobre", "b", price=0),
+                           listing("Sobre", "c", available=False)])
+    assert catalog_status(groups, "now") == {"ofertas": 2, "productos": 1, "actualizado": "now"}
