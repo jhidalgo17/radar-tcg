@@ -89,22 +89,50 @@ function shipNote(o) {
   if (c != null) return [`+${eur(c)} envío`, free].filter(Boolean).join(", ");
   return free || "envío sin datos";
 }
-function imageOf(g) { return g.offers.find((o) => o.image)?.image || null; }
+// A shop may use the same parent photo for several different designs.
+// Prefer a photo unique to the model. Never merge products on this evidence.
+const sharedPhotos = new Set();
+const photoId = (url) => url.split("?")[0];
+function indexPhotos(groups) {
+  sharedPhotos.clear();
+  const owner = new Map();
+  for (const g of groups) for (const o of g.offers) {
+    if (!o.image) continue;
+    const id = photoId(o.image);
+    if (owner.has(id) && owner.get(id) !== g.key) sharedPhotos.add(id);
+    owner.set(id, g.key);
+  }
+}
+function imageOf(g) {
+  const photos = liveOffers(g).filter(o => o.image);
+  const specific = photos.filter(o => !sharedPhotos.has(photoId(o.image)));
+  return (specific.find(o => o.available && !o.viejo) || specific[0] || photos[0])?.image || null;
+}
+function storeCount(g) {
+  const offers = prefs.stock ? inStock(g) : liveOffers(g);
+  return new Set(offers.map(o => o.store)).size;
+}
 function dealPct(g) {
-  const best = bestPriceOf(g); if (!best) return 0;
-  const others = liveOffers(g).filter((o) => o.available && o !== best).map((o) => o.price);
-  const hist = (DATA.historial[g.key] || []).slice(-30).map((p) => p[1]);
-  const ref = others.length ? others.reduce((a, b) => a + b, 0) / others.length : hist.length >= 3 ? hist.reduce((a, b) => a + b, 0) / hist.length : null;
-  if (!ref || ref <= best.price) return 0;
-  const pct = Math.round((1 - best.price / ref) * 100);
-  return pct >= 10 ? pct : 0;
+  if (/por confirmar/i.test(g.name)) return 0;
+  // One current price per shop. Repeated offers cannot skew the reference.
+  const shops = new Map();
+  for (const o of inStock(g)) {
+    if (o.viejo || !(o.price > 0)) continue;
+    shops.set(o.store, Math.min(shops.get(o.store) ?? Infinity, o.price));
+  }
+  if (shops.size < 3) return 0;
+  const prices = [...shops.values()].sort((a, b) => a - b);
+  const mid = Math.floor(prices.length / 2);
+  const ref = prices.length % 2 ? prices[mid] : (prices[mid-1] + prices[mid]) / 2;
+  const ratio = prices[0] / ref;
+  return ratio >= 0.30 && ratio <= 0.90 ? Math.round((1 - ratio) * 100) : 0;
 }
 function badgesOf(g) {
   const b = [];
   if (!bestOf(g)) b.push(`<span class="badge out">Agotado</span>`);
   else if (daysAgo(g.repuesto) < 2) b.push(`<span class="badge restock">Repuesto</span>`);
   if (daysAgo(g.visto) < NEW_DAYS && DATA.primera !== g.visto?.slice(0, 10)) b.push(`<span class="badge new">Nuevo</span>`);
-  const d = dealPct(g); if (d) b.push(`<span class="badge deal">-${d}%</span>`);
+  const d = dealPct(g); if (d) b.push(`<span class="badge deal" title="Ahorro frente a la mediana de al menos tres tiendas con stock, sin envío">-${d}%</span>`);
   return b.join("");
 }
 function thumb(g, big = false) {
@@ -181,7 +209,7 @@ function filtered() {
     if (prefs.type && g.type !== prefs.type) return false;
     if (prefs.set && g.set !== prefs.set) return false;
     const live = liveOffers(g); if (!live.length) return false;
-    if (prefs.store && !live.some((o) => o.store === prefs.store)) return false;
+    if (prefs.store && !live.some((o) => o.store === prefs.store && (!prefs.stock || o.available))) return false;
     if (prefs.stock && !bestOf(g)) return false;
     if (prefs.deal && !dealPct(g)) return false;
     const t = searchText(g);
@@ -194,7 +222,7 @@ function filtered() {
     recientes: (a, b) => (b.visto || "").localeCompare(a.visto || "") || price(a) - price(b),
     repuesto: (a, b) => (b.repuesto || "").localeCompare(a.repuesto || "") || price(a) - price(b),
     chollo: (a, b) => dealPct(b) - dealPct(a) || price(a) - price(b),
-    tiendas: (a, b) => liveOffers(b).length - liveOffers(a).length || price(a) - price(b),
+    tiendas: (a, b) => storeCount(b) - storeCount(a) || price(a) - price(b),
     nombre: (a, b) => a.name.localeCompare(b.name, "es"),
   }[prefs.sort] || ((a, b) => price(a) - price(b));
   return list.sort(cmp);
@@ -204,7 +232,7 @@ function filtered() {
 function tile(g) {
   const best = bestOf(g), s = setOf(g);
   const hasAlert = alerts.some((a) => a.key === g.key);
-  const nStores = new Set(liveOffers(g).map((o) => o.store)).size;
+  const nStores = storeCount(g);
   const st = best ? storeInfo(best.store) : null;
   return `<article class="tile${hasAlert ? " watched" : ""}" data-key="${esc(g.key)}" tabindex="0">
     ${thumb(g)}
@@ -659,6 +687,7 @@ $("#placeForm").addEventListener("submit", async (e) => {
   // first day the robot saw anything: products seen that day are not "new", they were just the first scan
   DATA.primera = precios.grupos.reduce((m, g) => (g.visto && (!m || g.visto < m) ? g.visto : m), null)?.slice(0, 10);
   byKey = Object.fromEntries(precios.grupos.map((g) => [g.key, g]));
+  indexPhotos(precios.grupos);
   fillStores(); renderChips(); renderList(); renderStatus(); renderAlertCount(); renderNewCount();
   const tab = location.hash.slice(1);
   if (["precios", "novedades", "mazo", "mapa", "alertas"].includes(tab)) showTab(tab);

@@ -88,3 +88,13 @@ def test_catalog_snapshot(capsys):
                     continue
                 if g["type"] in ("blister", "booster_box", "bundle") or "2026" in g["name"]:
                     print(stage, g["set"], g["type"], g["name"], g["best"], g["stores"])
+        # Check actual variant-level URLs after each feed refresh. A selector
+        # can be unavailable, so an absent offer is not an ingestion failure.
+        for g in groups:
+            if g.get("set") != "me04" or g["lang"] != "es":
+                continue
+            for o in g["offers"]:
+                if "factorycardstcg.com/products/pokemon-caos-creciente-espanol" in o["url"] or (
+                    "supercollectors.es/producto/pokemon-caos-creciente-booster-box" in o["url"]
+                ):
+                    print("SELECTOR", g["type"], o["title"], o["price"], o["available"], o["url"])
