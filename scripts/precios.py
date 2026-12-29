@@ -386,13 +386,14 @@ def keep_failed(status, prev_offers, prev_status, now):
     """A store that fails keeps its previous offers (marked `viejo`) for up to KEEP_HOURS."""
     kept = []
     for sid, st in status.items():
-        mine = [o for o in prev_offers.values() if o["store"] == sid]
+        mine = [o for o in prev_offers.values() if o["store"] == sid
+                and is_pokemon_tcg(o["title"], pokemon_only=True)]
         if st["ok"] or not mine:
             continue
         since = prev_status.get(sid, {}).get("caida") or now
         if dt.datetime.fromisoformat(now) - dt.datetime.fromisoformat(since) > dt.timedelta(hours=KEEP_HOURS):
             continue
-        kept += [dict(o, viejo=True, type=o.get("type") or product_type(o["title"]),
+        kept += [dict(o, viejo=True, type=product_type(o["title"], o.get("type") or "other"),
                       lang=o.get("lang") or language(o["title"]), set=o.get("set")) for o in mine]
         st["caida"] = since
         st["error"] = f"{st.get('error', '')} (se muestran los datos anteriores)".strip()
@@ -428,7 +429,8 @@ def main():
         print(store["id"], st, flush=True)
         for i in items:
             found = sets.match(i["title"], i.get("hint", ""))
-            offers.append({**i, "store": store["id"], "type": product_type(f"{i['title']} {i.get('hint', '')}"),
+            kind = product_type(i["title"], product_type(i.get("hint", "")))
+            offers.append({**i, "store": store["id"], "type": kind,
                            "lang": guess_language(i["title"], i.get("url") or "", found, store.get("pais")),
                            "set": found["id"] if found else None})
 

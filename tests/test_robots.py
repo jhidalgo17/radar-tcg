@@ -422,3 +422,94 @@ def test_channel_is_not_noisy():
     groups["k"]["best"] = 45.0
     assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=6))
     assert quiet([ev(45)], groups, state, now + dt.timedelta(hours=90))
+
+
+def test_publications_and_empty_packaging_are_not_sealed_products():
+    for title in (
+        "Revista Pokémon número 11 - Sobre Tempestad Plateada",
+        "Pokémon Magazine Megapack No. 12 + Booster Pack",
+        "Pokémon JCC fascículo con sobre",
+        "Pokémon Sobre de cromos",
+        "Pokémon 151 ETB (empty)",
+        "Pokémon Caja de Entrenador Élite vacía",
+    ):
+        assert not is_pokemon_tcg(title)
+        assert not is_pokemon_tcg(title, pokemon_only=True)
+        assert product_type(title) == "other"
+    for title, expected in (
+        ("Pokémon Sobre Tempestad Plateada", "pack"),
+        ("Pokémon Blíster 3 sobres Tempestad Plateada", "blister"),
+        ("Pokémon Tech Sticker Collection", "collection"),
+        ("Pokémon 151 ETB", "etb"),
+    ):
+        assert is_pokemon_tcg(title)
+        assert product_type(title) == expected
+
+
+def test_failed_store_does_not_restore_magazine_as_a_pack():
+    from precios import keep_failed
+    pack = dict(store="s", title="Sobre Tempestad Plateada", price=6, url="pack", type="pack", available=True)
+    magazine = dict(pack, title="Revista Pokémon número 11 - Sobre Tempestad Plateada", url="mag", price=4)
+    kept = keep_failed({"s": {"ok": False}}, {"mag": magazine, "pack": pack}, {}, "2026-12-29T10:00:00+00:00")
+    assert [offer["url"] for offer in kept] == ["pack"]
+    assert group_offers(kept)[0]["offers"] == kept
+
+
+def test_packaging_beats_contents_and_display():
+    for title, expected in (
+        ("Colección Pokémon con 3 sobres", "collection"),
+        ("Lata con 3 sobres", "tin"),
+        ("Pokémon 13 sobres", "bundle"),
+        ("Pokémon Mini Latas Display", "tin"),
+        ("Display Booster Bundle", "bundle"),
+        ("Pokémon 2 Booster Packs", "bundle"),
+        ("Sobre Promo", "other"),
+        ("Mystery Booster Pack", "other"),
+        ("Blíster sobre y carta promo", "blister"),
+        ("Pokémon Booster Pack 151", "pack"),
+        ("Pokémon Sobre de 10 cartas", "pack"),
+    ):
+        assert product_type(title) == expected, title
+
+
+def listing(title, url, **data):
+    return dict({"title": title, "url": url, "store": url, "price": 50, "available": True,
+                 "type": product_type(title), "lang": "es", "set": "sv1"}, **data)
+
+
+def test_same_set_cannot_override_quantity_or_condition():
+    for titles in [
+        ["Caja de 18 sobres", "Booster Box", "Caja de 36 sobres"],
+        ["ETB", "Pokémon Center ETB", "ETB abierta"],
+        ["Mini Lata Pokémon", "Lata Pokémon"],
+        ["Booster Bundle", "Booster Bundle Display"],
+    ]:
+        groups = group_offers([listing(t, str(i)) for i, t in enumerate(titles)], threshold=0.01)
+        assert len(groups) == (3 if "ETB" in titles else 2), titles
+
+
+def test_unknown_set_cannot_bridge_two_known_sets():
+    groups = group_offers([listing("A Sobre Pikachu", "a", set=None),
+                           listing("B Sobre Pikachu", "b", set="sv1"),
+                           listing("C Sobre Pikachu", "c", set="sv2")])
+    assert len(groups) == 2
+
+
+def test_repeated_offers_and_titles():
+    a = listing("Pokémon Crown Zenith Elite Trainer Box", "shop?variant=1")
+    b = listing("Pokemon Crown Zenith Elite Trainer Box", "shop?variant=2", price=160, available=False)
+    groups = group_offers([dict(a, viejo=True), a, b, dict(a)])
+    assert len(groups) == 1
+    assert groups[0]["offers"] == [a, b]
+    assert len(group_offers([a, dict(b, lang="en")])) == 2
+    assert len(group_offers([a, dict(b, set="other")])) == 2
+
+
+def test_explicit_format_overrules_generic_shop_category():
+    assert product_type("Mini Tin Display (10 tins)", "booster_box") == "tin"
+    assert product_type("Tripack ME03", "pack") == "blister"
+    assert product_type("Pokémon Promo Pack", "pack") == "other"
+    assert product_type("Pokémon Juntos de Aventuras", "pack") == "pack"
+    assert product_type("Pokémon Booster", "booster_box") == "booster_box"
+    assert product_type("Sobre x10") == "bundle"
+    assert len(group_offers([listing("Sobre x10", "a"), listing("Sobre x5", "b")])) == 2
