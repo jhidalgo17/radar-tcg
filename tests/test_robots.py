@@ -585,3 +585,27 @@ def test_shopify_pack_price_does_not_replace_booster_box():
     assert pack["available"] and not box["available"] and box["price"] == 99.90
     assert pack["url"].endswith("variant=11") and box["url"].endswith("variant=12")
     assert language(pack["title"]) == language(box["title"]) == "zh"
+
+
+def test_premium_single_is_not_a_two_or_four_box_lot():
+    base = "Super Premium Evoluciones Prismáticas"
+    offers = [listing(prefix + base, str(i), set="sv08.5", price=price) for i, (prefix, price) in
+              enumerate([("", 190), ("Pack 2 ", 355), ("Case 4 Cajas ", 760)])]
+    groups = group_offers(offers)
+    assert len(groups) == 3
+    assert {g["name"] for g in groups} == {
+        "Evoluciones Prismáticas · Colección Superprémium (1 caja)",
+        "Lote de 2 cajas · Evoluciones Prismáticas Superprémium",
+        "Lote de 4 cajas · Evoluciones Prismáticas Superprémium",
+    }
+
+
+def test_bilingual_titles_across_sections(monkeypatch):
+    import common
+    monkeypatch.setattr(common, "set_aliases", lambda: {"sv08.5": [" evoluciones prismaticas ", " prismatic evolutions "]})
+    for kind, label in [("blister", "Blíster"), ("tin", "Mini Lata"), ("deck", "Mazo"),
+                        ("collection", "Colección"), ("other", "Estuche")]:
+        a = listing(label + " Eevee Evoluciones Prismáticas Español", "a", type=kind, set="sv08.5")
+        b = listing("Prismatic Evolutions " + label + " Eevee ES", "b", type=kind, set="sv08.5")
+        c = dict(b, lang="en", url="c")
+        assert len(group_offers([a, b, c], threshold=0.95)) == 2, kind

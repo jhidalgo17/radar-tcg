@@ -3,6 +3,7 @@ import html
 import json
 import re
 import unicodedata
+from itertools import chain
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -291,6 +292,7 @@ def group_offers(offers, threshold=None, overrides=None):
         old = unique.get(o["url"])
         if old is None or (old.get("viejo") and not o.get("viejo")):
             unique[o["url"]] = o
+    exact = {}
     for offer in sorted(unique.values(), key=lambda o: o["title"]):
         forced = overrides.get(offer["url"])
         tok = tokens(offer["title"], offer.get("hint", ""))
@@ -301,7 +303,10 @@ def group_offers(offers, threshold=None, overrides=None):
             poke = frozenset({"eevee"})
         name = " ".join(strip_accents(offer["title"]).split())
         best, best_score = None, 0.0
-        for g in groups:
+        name_key = (offer["type"], offer["lang"], offer.get("set"), name)
+        previous_match = exact.get(name_key)
+        candidates = ([previous_match] if previous_match and not forced else [])
+        for g in chain(candidates, groups):
             if forced:
                 if g["key"] == forced:
                     best = g
@@ -347,6 +352,8 @@ def group_offers(offers, threshold=None, overrides=None):
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
             best["offers"].append(offer)
+            if not forced:
+                exact[name_key] = best
             best["names"].add(name)
             best["identities"].add(identity)
             best["set"] = best["set"] or offer.get("set")
@@ -359,10 +366,18 @@ def group_offers(offers, threshold=None, overrides=None):
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
                        "offers": [offer], "forced": bool(forced), "set": offer.get("set"),
                        "poke": poke, "var": var, "count": count, "names": {name}, "identities": {identity}})
+        if not forced:
+            exact[name_key] = groups[-1]
     out = []
     for g in groups:
         offs = sorted(g["offers"], key=lambda o: (not o["available"], bool(o.get("viejo")), o["price"]))
         name = min((o["title"] for o in offs), key=len)
+        if ("spc", "sv08.5") in g["identities"] and g["lang"] == "es":
+            if not g["var"] - {"super"}:
+                name = "Evoluciones Prismáticas · Colección Superprémium (1 caja)"
+            elif (g["var"] <= {"super", "multipack", "case"} and g["count"]
+                  and ("multipack" in g["var"] or re.search(r"\d+ (?:cajas|boxes)\b", plain(name)))):
+                name = f"Lote de {g['count']} cajas · Evoluciones Prismáticas Superprémium"
         in_stock = [o for o in offs if o["available"]]
         set_id = next((o.get("set") for o in offs if o.get("set")), None)
         out.append({
@@ -492,7 +507,7 @@ def parse_shopify(payload, base_url):
             continue
         names = [o.get("name", "") if isinstance(o, dict) else str(o) for o in (p.get("options") or [])]
         by_variant = {}
-        formats = {shopify_format(v) for v in variants}
+        formats = {shopify_format(v) for v in variants} if len(variants) > 1 else set()
         split = {"pack", "booster_box"} <= formats
         has_partial = False
         for v in variants:
