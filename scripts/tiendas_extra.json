@@ -490,6 +490,8 @@
   },
   {
     "nombre": "Nunca Es Demasiado TCG Hospitalet",
+    "lat": 41.3393335,
+    "lon": 2.1075133,
     "ciudad": "Hospitalet",
     "direccion": "Carretera de la Feixa Llarga, 47, L'Hospitalet de Llobregat",
     "web": "https://nuncaesdemasiadotcg.com/pages/contacto",
