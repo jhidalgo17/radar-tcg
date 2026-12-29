@@ -658,3 +658,33 @@ def test_barcode_check_and_compatible_groups():
     assert len(group_offers([a, b])) == 1
     assert len(group_offers([a, c])) == 2
     assert len(group_offers([a, dict(b, lang="en")])) == 2
+
+
+def test_mini_tin_options_retain_variant_image_link_and_price():
+    p = {"title": "30th Mini Tins", "handle": "mini", "options": [{"name": "Modelo"}],
+         "variants": [{"id": i, "price": str(price), "option1": model, "available": True,
+                       "featured_image": {"src": f"{i}.jpg"}}
+                      for i, (model, price) in enumerate([("Pikachu (Day)", 20), ("Pikachu (Night)", 25),
+                                                         ("Display de 10", 199), ("Aleatorio", 19)], 1)]}
+    items = parse_shopify({"products": [p]}, "https://shop.example")
+    assert len(items) == 4 and len({o["url"] for o in items}) == 4
+    assert items[1]["image"] == "2.jpg" and items[1]["price"] == 25
+    groups = group_offers([dict(o, set="30th", lang="es", store="s", type="tin") for o in items])
+    assert len(groups) == 4
+    assert any("10 minilatas" in g["name"] and g["best"] == 199 for g in groups)
+
+
+def test_tin_five_packs_keep_colours_and_no_merging_with_contents():
+    offers = [listing(t, str(i), set="30th", price=25) for i, t in enumerate([
+        "30 Aniversario 5 Pack Mini Tin Morado", "30 Aniversario 5 Pack Mini Tin Verde",
+        "Minilata con 2 sobres", "Pack de 2 minilatas", "10 Mini Tins Display", "30th Mini Tins CASE"])]
+    assert len(group_offers(offers)) == 6
+
+
+def test_shop_feeds_keep_valid_global_codes():
+    code = "4006381333931"
+    shop = parse_shopify({"products": [{"title": "ETB", "handle": "x",
+                                       "variants": [{"price": 55, "barcode": code}]}]}, "https://shop.example")
+    woo = parse_woocommerce([{"name": "ETB", "prices": {"price": "5500"}, "global_unique_id": code}])
+    page = '<script type="application/ld+json">{"@type":"Product","gtin13":"4006381333931","offers":{"price":55}}</script>'
+    assert [o["gtin"] for o in shop + woo + parse_jsonld(page, "url")] == ["04006381333931"] * 3
