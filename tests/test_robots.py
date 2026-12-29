@@ -453,3 +453,53 @@ def test_failed_store_does_not_restore_magazine_as_a_pack():
     kept = keep_failed({"s": {"ok": False}}, {"mag": magazine, "pack": pack}, {}, "2026-12-29T10:00:00+00:00")
     assert [offer["url"] for offer in kept] == ["pack"]
     assert group_offers(kept)[0]["offers"] == kept
+
+
+def test_packaging_beats_contents_and_display():
+    for title, expected in (
+        ("Colección Pokémon con 3 sobres", "collection"),
+        ("Lata con 3 sobres", "tin"),
+        ("Pokémon 13 sobres", "bundle"),
+        ("Pokémon Mini Latas Display", "tin"),
+        ("Display Booster Bundle", "bundle"),
+        ("Pokémon 2 Booster Packs", "bundle"),
+        ("Sobre Promo", "other"),
+        ("Mystery Booster Pack", "other"),
+        ("Blíster sobre y carta promo", "blister"),
+        ("Pokémon Booster Pack 151", "pack"),
+        ("Pokémon Sobre de 10 cartas", "pack"),
+    ):
+        assert product_type(title) == expected, title
+
+
+def listing(title, url, **data):
+    return dict({"title": title, "url": url, "store": url, "price": 50, "available": True,
+                 "type": product_type(title), "lang": "es", "set": "sv1"}, **data)
+
+
+def test_same_set_cannot_override_quantity_or_condition():
+    for titles in [
+        ["Caja de 18 sobres", "Booster Box", "Caja de 36 sobres"],
+        ["ETB", "Pokémon Center ETB", "ETB abierta"],
+        ["Mini Lata Pokémon", "Lata Pokémon"],
+        ["Booster Bundle", "Booster Bundle Display"],
+    ]:
+        groups = group_offers([listing(t, str(i)) for i, t in enumerate(titles)], threshold=0.01)
+        assert len(groups) == (3 if "ETB" in titles else 2), titles
+
+
+def test_unknown_set_cannot_bridge_two_known_sets():
+    groups = group_offers([listing("A Sobre Pikachu", "a", set=None),
+                           listing("B Sobre Pikachu", "b", set="sv1"),
+                           listing("C Sobre Pikachu", "c", set="sv2")])
+    assert len(groups) == 2
+
+
+def test_repeated_offers_and_titles():
+    a = listing("Pokémon Crown Zenith Elite Trainer Box", "shop?variant=1")
+    b = listing("Pokemon Crown Zenith Elite Trainer Box", "shop?variant=2", price=160, available=False)
+    groups = group_offers([dict(a, viejo=True), a, b, dict(a)])
+    assert len(groups) == 1
+    assert groups[0]["offers"] == [a, b]
+    assert len(group_offers([a, dict(b, lang="en")])) == 2
+    assert len(group_offers([a, dict(b, set="other")])) == 2

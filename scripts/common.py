@@ -30,20 +30,28 @@ NON_SEALED = re.compile(
 )
 TCG_HINT = re.compile(
     r"tcg|jcc|cartas|card|sobre|booster|caja de entrenador|elite trainer|etb|blister|"
-    r"lata|tin\b|coleccion|collection|mazo|deck|display|bundle|premium|build ?& ?battle|"
-    r"caja de refuerzo|pack",
+    r"lata|tins?\b|coleccion|collection|mazo|deck|display|bundle|premium|build ?& ?battle|"
+    r"caja de refuerzo|pack|baraja",
 )
 
 TYPES = [
     ("etb", r"(caja )?(de )?entrenador (de )?elite|elite trainer box|\betb\b"),
-    ("booster_box", r"booster box|caja de (36|30|24|20|18) sobres|\b(36|30|24|20|18) sobres|caja de sobres|caja de refuerzo|\bdisplay\b"),
-    ("bundle", r"booster bundle|pack de 6 sobres|\b6 sobres\b|lote de sobres"),
+    # Explicit outer packaging takes priority over counts and generic "display".
     ("upc", r"ultra[ -]?premium|\bupc\b|super[ -]?premium"),
-    ("blister", r"blister|checklane|3 ?pack|3 sobres"),
-    ("tin", r"\blata\b|\btin\b|mini ?tin|minilata"),
-    ("deck", r"mazo|\bdeck\b|battle deck|league battle|build ?& ?battle|caja de combate"),
-    ("collection", r"coleccion(?!able)|collection|caja\b|box\b|premium"),
-    ("pack", r"\bsobre\b|booster pack|\bbooster\b"),
+    ("tin", r"\b(?:mini[ -]?)?(?:latas?|tins?)\b"),
+    ("deck", r"\b(?:mazos?|decks?|barajas?)\b|build ?& ?battle|caja de combate"),
+    ("blister", r"blister|checklane|\btri[ -]?pack\b"),
+    ("bundle", r"\bbooster[ -]?bundles?\b"),
+    ("booster_box", r"\bbooster[ -]?box(?:es)?\b|caja de (?:36|30|24|20|18) sobres|caja de sobres|caja de refuerzo"),
+    ("collection", r"\b(?:coleccion|collection|collector chest|estuche)\b"),
+    ("booster_box", r"\b(?:36|30|24|20|18) sobres\b|\bdisplay\b"),
+    ("bundle", r"\b6 sobres\b|lote de sobres"),
+    ("blister", r"\b3[ -]?packs?\b|\b3 sobres\b"),
+    ("collection", r"caja\b|box\b|premium"),
+    ("other", r"\bmystery\b|\bmisterio(?:s[oa]s?)?\b|\bsorpresa\b|\bpromo(?:cional)?s?\b"),
+    ("bundle", r"\b(?:[2-9]|\d{2})[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?)\b|"
+               r"\b(?:x[2-9]|[2-9]x)\s+(?:sobre|booster)|\b(?:sobre|booster pack)s?\s+x[2-9]\b"),
+    ("pack", r"\bsobre\b|\bbooster[ -]?pack\b|\bbooster\b"),
 ]
 TYPE_LABELS = {
     "etb": "Caja de Entrenador Élite", "booster_box": "Caja de sobres", "bundle": "Booster Bundle",
@@ -179,6 +187,12 @@ VARIANTS = {
     "mega": r"\bmega\b(?![ -]?evolu)",
     "ultra": r"\bultra",
     "super": r"\bsuper[ -]?premium",
+    "mystery": r"\b(?:mystery|misterio|sorpresa)\b",
+    "promo": r"\bpromo(?:cional)?s?\b",
+    "center": r"\bpokemon cent(?:er|re)\b",
+    "opened": r"\b(?:abiert[oa]s?|opened|unsealed|sin precinto)\b",
+    "mini": r"\bmini[ -]?(?:latas?|tins?)\b",
+    "display": r"\bdisplay\b.*\b(?:bundles?|tins?|latas?|blisters?)\b|\b(?:bundles?|tins?|latas?|blisters?)\b.*\bdisplay\b",
     "kids": r"\bkids\b|\bnino",
 }
 
@@ -203,6 +217,12 @@ def similarity(a, b):
 SET_UNIQUE_TYPES = {"etb", "booster_box", "bundle", "pack"}
 
 
+def pack_count(title):
+    t = strip_accents(title)
+    match = re.search(r"\b(\d{1,2})x?[ -]?(?:sobres?|(?:booster[ -]?)?packs?|boosters?|(?:mini[ -]?)?(?:tins?|latas?))\b", t)
+    return int(match[1]) if match else None
+
+
 def group_offers(offers, threshold=None, overrides=None):
     """Cluster offers from different stores that are the same product.
 
@@ -213,10 +233,20 @@ def group_offers(offers, threshold=None, overrides=None):
     threshold = CONFIG["group_threshold"] if threshold is None else threshold
     overrides = overrides or {}
     groups = []
-    for offer in sorted((o for o in offers if (o.get("price") or 0) > 0), key=lambda o: o["title"]):
+    # A store may be present in both a direct feed and an affiliate feed.
+    unique = {}
+    for o in offers:
+        if (o.get("price") or 0) <= 0:
+            continue
+        old = unique.get(o["url"])
+        if old is None or (old.get("viejo") and not o.get("viejo")):
+            unique[o["url"]] = o
+    for offer in sorted(unique.values(), key=lambda o: o["title"]):
         forced = overrides.get(offer["url"])
         tok = tokens(offer["title"], offer.get("hint", ""))
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
+        count = pack_count(offer["title"])
+        name = " ".join(strip_accents(offer["title"]).split())
         best, best_score = None, 0.0
         for g in groups:
             if forced:
@@ -228,10 +258,16 @@ def group_offers(offers, threshold=None, overrides=None):
                 continue
             if g.get("set") and offer.get("set") and g["set"] != offer["set"]:
                 continue
+            if count and g["count"] and count != g["count"]:
+                continue
             if g["var"] != var and not (offer["type"] in SET_UNIQUE_TYPES and g["var"] - {"mega", "ultra", "super"} == var - {"mega", "ultra", "super"}):
                 continue  # damaged, Latin American, Mega, Ultra vs Super Premium…
             if offer["type"] not in SET_UNIQUE_TYPES and g["poke"] != poke:
                 continue  # Espeon and Umbreon collections are different products
+            # Identical titles can have widely different prices, especially when sold out.
+            if name in g["names"] and g["set"] == offer.get("set"):
+                best, best_score = g, 1.0
+                break
             if offer["type"] not in SET_UNIQUE_TYPES and any(
                     o["store"] == offer["store"] and o["title"] != offer["title"] for o in g["offers"]):
                 continue  # one store listing two titles: they are variants, not the same product
@@ -251,12 +287,15 @@ def group_offers(offers, threshold=None, overrides=None):
                 best, best_score = g, score
         if best is not None and (forced or best_score >= threshold):
             best["offers"].append(offer)
+            best["names"].add(name)
+            best["set"] = best["set"] or offer.get("set")
+            best["count"] = best["count"] or count
             best["tokens"] |= tok if not forced else set()
             continue
         key = forced or slug(f"{offer['type']}-{offer['lang']}-{'-'.join(sorted(tok))[:60]}")
         groups.append({"key": key, "type": offer["type"], "lang": offer["lang"], "tokens": set(tok),
                        "offers": [offer], "forced": bool(forced), "set": offer.get("set"),
-                       "poke": poke, "var": var})
+                       "poke": poke, "var": var, "count": count, "names": {name}})
     out = []
     for g in groups:
         offs = sorted(g["offers"], key=lambda o: (not o["available"], bool(o.get("viejo")), o["price"]))
