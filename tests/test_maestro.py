@@ -88,3 +88,45 @@ def test_split_price_outlier_and_old_key_aliases():
     assert len(groups) == 2
     assert next(g for g in groups if g["key"] == "old1")["aliases"] == ["old2"]
     assert offers[0]["priceReview"] and {g["best"] for g in groups} == {None, 55}
+
+
+def test_real_visual_review_volume_seel_and_fun_pack():
+    from common import product_type, is_pokemon_tcg
+    assert not is_pokemon_tcg("Pokémon Escarlata y Púrpura 02", True)
+    assert is_pokemon_tcg("Pokémon MiniLata Escarlata y Púrpura", True)
+    assert product_type("Half Booster Dominio Delta | Español | POKÉMON") == "booster_box"
+    assert product_type("Sobres Caos Creciente | Español") == "pack"
+    assert product_type("Sobres emblistados Dominio Delta") == "blister"
+    offers = [product("Blíster Seel Dominio Delta ESP | Pokémon TCG", "a", set="me06",
+                      url="https://miceliongames.com/juegos/juegos-tcg/pokemon/blister-seel-dominio-delta-esp-pokemon-tcg/"),
+              product("Blíster 3 sobres Dominio Delta Seel", "b", set="me06")]
+    assert len(group_offers(offers)) == 1
+    packs = [product("Sobre 3 Cartas Fuegos Fantasmales Fun Pack", "a", type="pack"),
+             product("Sobre Fuegos Fantasmales", "b", type="pack")]
+    assert len(group_offers(packs)) == 2
+
+
+def test_otakuya_case_and_elius_pack_box():
+    from common import parse_shopify, parse_woocommerce
+    listing = {"title": "Blister 3 sobres Oscuridad Absoluta Pokemon español", "handle": "x",
+               "variants": [{"id": 1, "option1": "1 Unidad", "price": "18", "available": False},
+                            {"id": 2, "option1": "Case de 24 unidades", "price": "699.99", "available": True}]}
+    unit, case = parse_shopify({"products": [listing]}, "https://tcg.otakuya.es")
+    assert not unit["available"] and case["available"] and "24 unidades" in case["title"]
+    assert unit["url"] != case["url"]
+    parent = {"name": "Sobres Pokemon Megaevolucion Caos Creciente", "prices": {"price": "23400"},
+              "variations": [{"id": 1, "attributes": [{"value": "Sobre"}]},
+                             {"id": 2, "attributes": [{"value": "Caja 36 sobres"}]}]}
+    assert parse_woocommerce([parent]) == []
+
+
+def test_reviewed_pokebank_retail_price_only_joins_same_art_and_content():
+    rows = [product("Blister 3 Pack Oscuridad Absoluta", "other", 14.95, set="me05"),
+            product("Blister 3 sobres – Oscuridad Absoluta – Español – Pokemon", "pb", 64.99,
+                    set="me05", gtin="00196214142442")]
+    cache = {photo_id(o["image"]): fingerprint(picture())[0] for o in rows}
+    initial = group_offers(rows, profiles=True)
+    assert len(initial) == 2
+    merged, _ = build(initial, [], cache, {}, {})
+    assert len(merged) == 1 and merged[0]["best"] == 14.95 and merged[0]["visualMatch"]
+    assert {o["price"] for o in merged[0]["offers"]} == {14.95, 64.99}
