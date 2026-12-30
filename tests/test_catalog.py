@@ -116,3 +116,12 @@ def test_master_coverage(capsys):
     with capsys.disabled():
         print("MASTER", len(groups), len(master["signatures"]), len(master["review"]),
               Counter(g["confidence"] for g in groups))
+        # Show shortlisted offers, including conflicts with apparently identical photos.
+        master_path = path.with_name("maestro.json")
+        if master_path.exists():
+            published = json.loads(master_path.read_text())
+            keys = {p.get(k) for p in published["review"][:24] for k in ("key", "b") if p["distance"] <= 2}
+            for g in previous:
+                if g["key"] in keys or any(o.get("priceReview") for o in g["offers"]):
+                    print("PHOTO", g["key"], g["best"], [(o["price"], o["url"]) for o in g["offers"]
+                                                       if o["available"]][:6])

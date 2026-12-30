@@ -22,7 +22,7 @@ def photo_records(g, cache):
             if cache.get(k, {}).get("h")][:5]
 
 
-def compatible(a, b):
+def compatible(a, b, dist):
     x, y = a["_profile"], b["_profile"]
     if not a["set"] or a["lang"] == "?" or any(a[k] != b[k] for k in ("set", "type", "lang")):
         return False
@@ -32,7 +32,14 @@ def compatible(a, b):
         return False
     if {o["store"] for o in a["offers"]} & {o["store"] for o in b["offers"]}:
         return False
-    if not a["best"] or not b["best"] or not .72 <= a["best"] / b["best"] <= 1/.72:
+    if not a["best"] or not b["best"]:
+        return False
+    # Reviewed PokeBank SKU. The public price differs from the members-only
+    # banner. Both offers must show exactly the same artwork and format.
+    if (dist == 0 and a["set"] == "me05" and a["lang"] == "es" and a["type"] == "blister"
+            and x["family"] == ["standard", 3, []] and "00196214142442" in (x["gtin"], y["gtin"])):
+        return True
+    if not .72 <= a["best"] / b["best"] <= 1/.72:
         return False
     if any(re.search(r"\b(?:aleatorio|random|confirmar|lote|case|surtido|display|assorted)\b", plain(g["name"]))
            for g in (a, b)):
@@ -60,7 +67,7 @@ def match_photos(groups, cache):
             dist = evidence(g, other, photos)
             if dist > 6:
                 continue
-            can_join = compatible(g, other)
+            can_join = compatible(g, other, dist)
             a, b = tokens(g["name"]), tokens(other["name"])
             # Ignore a few marketing words, but never variant numbers or letters.
             def distinctive(name):
