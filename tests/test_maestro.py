@@ -130,3 +130,14 @@ def test_reviewed_pokebank_retail_price_only_joins_same_art_and_content():
     merged, _ = build(initial, [], cache, {}, {})
     assert len(merged) == 1 and merged[0]["best"] == 14.95 and merged[0]["visualMatch"]
     assert {o["price"] for o in merged[0]["offers"]} == {14.95, 64.99}
+
+
+def test_box_units_and_pack_count_do_not_collide():
+    from common import is_pokemon_tcg
+    rows = [product(t, str(i), 180, set="me05", type="booster_box") for i, t in enumerate(
+        ["1 Booster Box Oscuridad Absoluta", "Caja 36 sobres Oscuridad Absoluta", "Half Booster Oscuridad Absoluta",
+         "Booster Box 18 sobres Oscuridad Absoluta", "Caja de sobres Oscuridad Absoluta"])]
+    assert sorted(g["stores"] for g in group_offers(rows)) == [2, 3]
+    assert is_pokemon_tcg("Elite Trainer Box Escarlata y Púrpura", True)
+    assert is_pokemon_tcg("Build & Battle Escarlata y Púrpura", True)
+    assert not is_pokemon_tcg("Pokémon 05 Oro, Plata y Cristal 01", True)

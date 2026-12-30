@@ -32,6 +32,7 @@ NON_SEALED = re.compile(
 TCG_HINT = re.compile(
     r"tcg|jcc|cartas|card|sobre|booster|caja de entrenador|elite trainer|etb|blister|"
     r"\b(?:mini[ -]?)?(?:latas?|tins?)\b|coleccion|collection|mazo|deck|display|bundle|premium|build ?& ?battle|"
+    r"elite trainer box|build (?:&|and) battle|estadio combina y combate|coffret dresseur|"
     r"caja de refuerzo|pack|baraja|\b(?:spc|upc)\b",
 )
 
@@ -492,10 +493,14 @@ def group_offers(offers, threshold=None, overrides=None, profiles=False):
         poke, var = pokemon_in(offer["title"]), variants(offer["title"])
         count = pack_count(offer["title"])
         if offer["type"] == "booster_box" and offer["lang"] in ("es", "en"):
+            # "1 booster box" describes a unit of sale, not a one-pack display.
+            if count == 1:
+                size = re.search(r"\b(18|24|30|36) (?:sobres|(?:booster )?packs)\b", plain(offer["title"]))
+                count = int(size[1]) if size else None
             if re.search(r"\b(?:half booster|media caja de sobres)\b", plain(offer["title"])):
                 count = 18
             # Never let a generic box title bridge half and full displays.
-            if count == 18 and offer.get("set") and offer["set"].startswith("me"):
+            if count == 18 and offer.get("set") and (offer["set"].startswith("me") or offer["set"] in ("sv08", "sv10")):
                 var = var | {"half"}
         if offer["type"] in DESIGN_TYPES and not MINI_TIN.search(plain(offer["title"])):
             size = outer_quantity(offer["title"])
@@ -633,8 +638,9 @@ def group_offers(offers, threshold=None, overrides=None, profiles=False):
                 if family[1] > 1 or family[2]:
                     name += f" · {promo}"
         if g["lang"] == "es" and g["type"] == "booster_box" and g["count"] in (18, 36) and not g["var"] - {"half"}:
-            if g["set"] in ("me02", "me04", "me06"):
-                expansion = {"me02": "Fuegos Fantasmales", "me04": "Caos Creciente", "me06": "Dominio Delta"}[g["set"]]
+            if g["set"] in ("me02", "me04", "me05", "me06", "sv08", "sv10"):
+                expansion = {"me02": "Fuegos Fantasmales", "me04": "Caos Creciente", "me05": "Oscuridad Absoluta",
+                             "me06": "Dominio Delta", "sv08": "Chispas Fulgurantes", "sv10": "Rivales Predestinados"}[g["set"]]
                 name = f"{expansion} · Caja de {g['count']} sobres"
         if family and g["set"] == "30th" and g["lang"] == "es" and not g["var"]:
             label = {("pokemon-day", 2026): "Colección Día de Pokémon 2026",
